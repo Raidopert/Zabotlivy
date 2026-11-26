@@ -185,20 +185,6 @@
   @keyframes floaty{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
   .tip:after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
   .tip.hide{display:none}
-  /* онбординг — последовательность подсказок */
-  .onboard{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;padding:18px}
-  .onboard.show{display:flex}
-  .onboard-spot{position:absolute;border:3px solid var(--amber);border-radius:12px;box-shadow:0 0 0 9999px rgba(10,20,16,.55);pointer-events:none;transition:.3s;z-index:31;animation:pulseSpot 1.8s ease-in-out infinite}
-  @keyframes pulseSpot{0%,100%{box-shadow:0 0 0 9999px rgba(10,20,16,.55),0 0 12px rgba(196,130,58,.5)}50%{box-shadow:0 0 0 9999px rgba(10,20,16,.55),0 0 24px rgba(196,130,58,.9)}}
-  .onboard-card{position:relative;z-index:32;background:var(--panel);border-radius:16px;padding:18px 20px;max-width:420px;width:100%;box-shadow:var(--shadow);font-size:13px;color:var(--ink)}
-  .onboard-card h3{font-size:15px;margin:0 0 6px;color:var(--amber-2);font-weight:700}
-  .onboard-card p{margin:0 0 14px;line-height:1.5;color:var(--ink-2)}
-  .onboard-card .steps{display:flex;gap:4px;margin-bottom:12px}
-  .onboard-card .steps span{width:18px;height:4px;border-radius:2px;background:rgba(0,0,0,.12)}
-  .onboard-card .steps span.on{background:var(--amber-2)}
-  .onboard-card .row{display:flex;justify-content:space-between;align-items:center}
-  .onboard-card .skip{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:8px}
-  .onboard-card .next{background:var(--amber-2);color:#fff;border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer}
   /* награды */
   .rewards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:340px}
   .ach-badge{aspect-ratio:1;border-radius:10px;background:rgba(244,237,224,.05);border:1px solid rgba(244,237,224,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px}
@@ -309,17 +295,6 @@
       <h2>Награды</h2>
       <div class="rewards" id="rewardsList"></div>
       <button class="btn ghost" onclick="document.getElementById('rewardsOverlay').classList.remove('show')">Закрыть</button>
-    </div>
-    <div class="onboard" id="onboard">
-      <div class="onboard-card">
-        <h3 id="obTitle">Добро пожаловать</h3>
-        <p id="obText">Текст подсказки.</p>
-        <div class="steps" id="obSteps"></div>
-        <div class="row">
-          <button class="skip" onclick="endOnboarding()">Пропустить</button>
-          <button class="next" id="obNext" onclick="nextOnboarding()">Дальше</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -779,55 +754,76 @@ function furMat(col,sheen,roughness){return new THREE.MeshPhysicalMaterial({colo
 // ====== КУНИЦА — на костях (для скелетной анимации) ======
 function buildMarten(stageColor){
   const root=new THREE.Group();
-  const fTop=new THREE.Color(stageColor||0x7a4818),fBot=new THREE.Color(0xe8c898),fDark=new THREE.Color(0x3a2010),fMask=new THREE.Color(0x4a2810);
-  const mFur=furMat(fTop,0xffd098,0.82),mFurBot=furMat(fBot,0xfff0d8,0.88),mFurDark=furMat(fDark,0x8a5a2a,0.85);
-  const mMask=furMat(fMask,0x6a3818,0.8);
-  const mNose=new THREE.MeshPhysicalMaterial({color:0x2a1a0a,roughness:0.25,clearcoat:1.0});
-  const mEye=new THREE.MeshPhysicalMaterial({color:0x1a0a04,roughness:0.05,clearcoat:1.0,clearcoatRoughness:0.02});
-  const mIris=new THREE.MeshPhysicalMaterial({color:0x8a5a28,roughness:0.1,clearcoat:0.9});
+  // палитра — тёплый рыже-каштановый верх, кремовое брюшко, тёмная маска и хвост
+  const fTop=new THREE.Color(stageColor||0x8a4a1c),fMid=new THREE.Color(0xb8702a),fBot=new THREE.Color(0xf0d8a8),fDark=new THREE.Color(0x2a1408),fMask=new THREE.Color(0x1a0d04);
+  const mFur=furMat(fTop,0xffd098,0.82),mFurMid=furMat(fMid,0xffe0a8,0.84),mFurBot=furMat(fBot,0xfff0d8,0.9),mFurDark=furMat(fDark,0x8a5a2a,0.85);
+  const mMask=new THREE.MeshStandardMaterial({color:fMask,roughness:0.82,metalness:0});
+  const mNose=new THREE.MeshPhysicalMaterial({color:0x2a1004,roughness:0.2,clearcoat:1.0,clearcoatRoughness:0.05});
+  const mEye=new THREE.MeshPhysicalMaterial({color:0x140a04,roughness:0.04,clearcoat:1.0,clearcoatRoughness:0.02});
+  const mIris=new THREE.MeshPhysicalMaterial({color:0xa8682a,roughness:0.08,clearcoat:0.9});
   const parts={};
   // BODY-PIVOT — вся модель качается на нём (дыхание, ходьба, прыжок)
   parts.bodyPivot=new THREE.Group();root.add(parts.bodyPivot);
-  // ТЕЛО — вытянутое, стройное (куница не бочонок)
-  const bodyGeo=new THREE.CapsuleGeometry(0.22,0.55,12,24);bodyGeo.rotateZ(Math.PI/2);bodyGeo.scale(1,1.0,0.95);
-  parts.body=new THREE.Mesh(bodyGeo,mFur);parts.body.position.set(-0.08,0.55,-0.05);parts.body.castShadow=true;parts.body.receiveShadow=true;parts.bodyPivot.add(parts.body);
-  // живот
-  const bellyGeo=new THREE.CapsuleGeometry(0.16,0.42,10,20);bellyGeo.rotateZ(Math.PI/2);bellyGeo.scale(1,0.9,0.85);
-  parts.belly=new THREE.Mesh(bellyGeo,mFurBot);parts.belly.position.set(-0.05,0.50,0.02);parts.bodyPivot.add(parts.belly);
-  // шея — тонкая связка
-  const neckGeo=new THREE.CylinderGeometry(0.13,0.16,0.18,16);neckGeo.rotateZ(Math.PI/2*0.3);
-  parts.neck=new THREE.Mesh(neckGeo,mFur);parts.neck.position.set(0.20,0.60,0);parts.neck.rotation.z=-0.2;parts.neck.castShadow=true;parts.bodyPivot.add(parts.neck);
+  // ТЕЛО — вытянутое, стройное, с мягким S-изгибом (куница не бочонок)
+  const bodyGeo=new THREE.CapsuleGeometry(0.23,0.50,16,28);bodyGeo.rotateZ(Math.PI/2);bodyGeo.scale(1,1.02,0.92);
+  parts.body=new THREE.Mesh(bodyGeo,mFur);parts.body.position.set(-0.06,0.55,-0.02);parts.body.castShadow=true;parts.body.receiveShadow=true;parts.bodyPivot.add(parts.body);
+  // верхняя линия спины — чуть темнее (градиент окраса)
+  const saddleGeo=new THREE.CapsuleGeometry(0.18,0.46,14,24);saddleGeo.rotateZ(Math.PI/2);saddleGeo.scale(1,0.55,0.85);saddleGeo.translate(0,0.10,0);
+  parts.saddle=new THREE.Mesh(saddleGeo,mFurDark);parts.saddle.position.set(-0.06,0.55,0);parts.bodyPivot.add(parts.saddle);
+  // живот — кремовый, мягко очерченный
+  const bellyGeo=new THREE.CapsuleGeometry(0.18,0.44,12,22);bellyGeo.rotateZ(Math.PI/2);bellyGeo.scale(1,0.85,0.78);
+  parts.belly=new THREE.Mesh(bellyGeo,mFurBot);parts.belly.position.set(-0.04,0.49,0.0);parts.bodyPivot.add(parts.belly);
+  // грудка — мягкий светлый «воротник» спереди
+  const chestGeo=new THREE.SphereGeometry(0.17,18,16);chestGeo.scale(0.95,0.85,0.7);
+  parts.chest=new THREE.Mesh(chestGeo,mFurBot);parts.chest.position.set(0.10,0.56,0);parts.bodyPivot.add(parts.chest);
+  // шея — мягкая связка
+  const neckGeo=new THREE.CylinderGeometry(0.14,0.17,0.16,18);neckGeo.rotateZ(Math.PI/2*0.35);
+  parts.neck=new THREE.Mesh(neckGeo,mFurMid);parts.neck.position.set(0.20,0.60,0);parts.neck.rotation.z=-0.18;parts.neck.castShadow=true;parts.bodyPivot.add(parts.neck);
   // ГОЛОВА — pivot-группа для покачивания
   const headGroup=new THREE.Group();headGroup.position.set(0.42,0.72,0);headGroup.userData.baseY=0.72;
-  const headGeo=new THREE.SphereGeometry(0.26,32,24);headGeo.scale(1.05,1,1.1);
+  const headGeo=new THREE.SphereGeometry(0.27,32,26);headGeo.scale(1.08,1.0,1.12);
   parts.head=new THREE.Mesh(headGeo,mFur);parts.head.position.set(0,0,0);parts.head.castShadow=true;headGroup.add(parts.head);
-  const snoutGeo=new THREE.ConeGeometry(0.11,0.24,16);snoutGeo.rotateX(Math.PI/2);snoutGeo.scale(1,1,0.7);
-  parts.snout=new THREE.Mesh(snoutGeo,mFurBot);parts.snout.position.set(0.22,-0.05,0);headGroup.add(parts.snout);
-  // маска — две тёмные «слёзки» вокруг глаз + тёмный лоб (контраст, как у куницы)
-  const maskMat=new THREE.MeshStandardMaterial({color:0x2a1608,roughness:0.85});
-  function maskEye(z){const mg=new THREE.SphereGeometry(0.10,16,12);mg.scale(0.7,0.9,0.6);mg.translate(0.10,0.05,z*0.12);const mm=new THREE.Mesh(mg,maskMat);headGroup.add(mm);return mm;}
+  // морда — мягкая скруглённая (не острый конус), плавно переходит к носу
+  const snoutGeo=new THREE.SphereGeometry(0.15,20,16);snoutGeo.scale(1.1,0.78,0.78);
+  parts.snout=new THREE.Mesh(snoutGeo,mFurBot);parts.snout.position.set(0.24,-0.04,0);headGroup.add(parts.snout);
+  // маска — сплошная тёмная зона вокруг глаз и лба, плавно очерченная
+  // единая «бабочка» из скруглённого параллелепипеда + две при-глазные подушки
+  const maskBaseGeo=new THREE.SphereGeometry(0.21,24,20);maskBaseGeo.scale(0.55,0.42,1.0);maskBaseGeo.translate(0.04,0.04,0);
+  parts.maskBase=new THREE.Mesh(maskBaseGeo,mMask);headGroup.add(parts.maskBase);
+  function maskEye(z){const mg=new THREE.SphereGeometry(0.115,18,14);mg.scale(0.85,0.95,0.7);mg.translate(0.085,0.025,z*0.115);const mm=new THREE.Mesh(mg,mMask);headGroup.add(mm);return mm;}
   parts.maskEyeL=maskEye(-1);parts.maskEyeR=maskEye(1);
-  const browGeo=new THREE.SphereGeometry(0.16,16,12);browGeo.scale(0.6,0.4,0.7);browGeo.translate(0.04,0.10,0);
-  parts.brow=new THREE.Mesh(browGeo,maskMat);headGroup.add(parts.brow);
-  const cheekGeo=new THREE.SphereGeometry(0.08,14,12);cheekGeo.scale(1,0.8,0.8);
-  parts.cheekL=new THREE.Mesh(cheekGeo,mFurBot);parts.cheekL.position.set(0.10,-0.06,-0.12);headGroup.add(parts.cheekL);
-  parts.cheekR=new THREE.Mesh(cheekGeo,mFurBot);parts.cheekR.position.set(0.10,-0.06,0.12);headGroup.add(parts.cheekR);
-  // нос — небольшая кнопка (не вытянутый)
-  parts.nose=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,10),mNose);parts.nose.position.set(0.30,-0.02,0);parts.nose.scale.set(1.0,0.85,0.95);headGroup.add(parts.nose);
-  // усы — 3+3 тонких цилиндра (характерный признак куницы)
-  const wMat=new THREE.MeshStandardMaterial({color:0xf0e8d8,roughness:0.6,metalness:0});
-  function whisker(z,ang){const wg=new THREE.CylinderGeometry(0.004,0.002,0.16,6);wg.rotateX(Math.PI/2);const w=new THREE.Mesh(wg,wMat);w.position.set(0.30,-0.04,z*0.06);w.rotation.y=ang;w.rotation.z=-0.1;headGroup.add(w);return w;}
-  for(let i=0;i<3;i++){whisker(-1,-0.2-i*0.15);whisker(1,0.2+i*0.15);}
-  function ear(z){const g=new THREE.ConeGeometry(0.07,0.11,12);g.translate(0,0.055,0);const m=new THREE.Mesh(g,mFur);m.position.set(-0.04,0.205,z*0.13);m.rotation.z=(z>0?-0.35:0.35);m.rotation.x=-0.12;m.castShadow=true;headGroup.add(m);const inn=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.08,10),new THREE.MeshStandardMaterial({color:0xd89880,roughness:0.55}));inn.position.copy(m.position);inn.rotation.copy(m.rotation);inn.scale.setScalar(0.85);headGroup.add(inn);return m;}
+  // щёчки — мягкие кремовые подушки
+  const cheekGeo=new THREE.SphereGeometry(0.10,16,14);cheekGeo.scale(1.1,0.85,0.85);
+  parts.cheekL=new THREE.Mesh(cheekGeo,mFurBot);parts.cheekL.position.set(0.12,-0.06,-0.13);headGroup.add(parts.cheekL);
+  parts.cheekR=new THREE.Mesh(cheekGeo,mFurBot);parts.cheekR.position.set(0.12,-0.06,0.13);headGroup.add(parts.cheekR);
+  // подбородок — светлая зона
+  const chinGeo=new THREE.SphereGeometry(0.07,14,12);chinGeo.scale(0.9,0.6,0.8);
+  parts.chin=new THREE.Mesh(chinGeo,mFurBot);parts.chin.position.set(0.26,-0.14,0);headGroup.add(parts.chin);
+  // нос — мягкая кнопка
+  parts.nose=new THREE.Mesh(new THREE.SphereGeometry(0.05,14,12),mNose);parts.nose.position.set(0.34,-0.03,0);parts.nose.scale.set(1.0,0.82,0.92);headGroup.add(parts.nose);
+  // усы — 4+4 тонких волоса
+  const wMat=new THREE.MeshStandardMaterial({color:0xf5eedc,roughness:0.5,metalness:0});
+  function whisker(z,ang){const wg=new THREE.CylinderGeometry(0.0035,0.002,0.18,5);wg.rotateX(Math.PI/2);const w=new THREE.Mesh(wg,wMat);w.position.set(0.32,-0.045,z*0.07);w.rotation.y=ang;w.rotation.z=-0.08;headGroup.add(w);return w;}
+  for(let i=0;i<4;i++){whisker(-1,-0.18-i*0.12);whisker(1,0.18+i*0.12);}
+  // уши — круглые, прижатые (не торчащие конусы), с розовой внутренностью
+  function ear(z){
+    const g=new THREE.SphereGeometry(0.085,18,14);g.scale(0.7,1.0,0.55);
+    const m=new THREE.Mesh(g,mFur);m.position.set(-0.03,0.205,z*0.125);m.rotation.z=(z>0?-0.32:0.32);m.rotation.x=-0.18;m.rotation.y=z*0.15;m.castShadow=true;headGroup.add(m);
+    const inn=new THREE.Mesh(new THREE.SphereGeometry(0.058,14,12),new THREE.MeshStandardMaterial({color:0xd8908a,roughness:0.5}));inn.position.copy(m.position);inn.rotation.copy(m.rotation);inn.scale.set(0.7,0.95,0.45);headGroup.add(inn);
+    return m;
+  }
   parts.earL=ear(-1);parts.earR=ear(1);parts.earL.userData.baseX=parts.earL.rotation.x;parts.earR.userData.baseX=parts.earR.rotation.x;
-  function eye(z){const eg=new THREE.Group();
-    const w=new THREE.Mesh(new THREE.SphereGeometry(0.07,16,14),new THREE.MeshStandardMaterial({color:0xf0e8d8,roughness:0.15}));
-    const iris=new THREE.Mesh(new THREE.SphereGeometry(0.05,16,14),mIris);iris.position.x=0.025;iris.scale.set(0.6,1.1,1.0);
-    const p=new THREE.Mesh(new THREE.SphereGeometry(0.045,14,12),mEye);p.position.x=0.04;p.scale.set(0.4,1.4,1.0);
-    const hi=new THREE.Mesh(new THREE.SphereGeometry(0.013,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));hi.position.set(0.055,0.025,0.02);
-    eg.add(w,iris,p,hi);eg.position.set(0.08,0.04,z*0.12);
-    const lid=new THREE.Mesh(new THREE.SphereGeometry(0.075,16,14,0,Math.PI*2,0,Math.PI*0.5),mFur);lid.position.copy(eg.position);
-    eg.userData.lid=lid;return eg;}
+  function eye(z){
+    const eg=new THREE.Group();
+    // белок/склера — узкий, тёмная маска вокруг
+    const w=new THREE.Mesh(new THREE.SphereGeometry(0.072,18,16),new THREE.MeshStandardMaterial({color:0xf0e8d0,roughness:0.12}));
+    const iris=new THREE.Mesh(new THREE.SphereGeometry(0.055,18,16),mIris);iris.position.x=0.028;iris.scale.set(0.55,1.15,1.0);
+    const p=new THREE.Mesh(new THREE.SphereGeometry(0.05,16,14),mEye);p.position.x=0.045;p.scale.set(0.4,1.5,1.0);
+    const hi=new THREE.Mesh(new THREE.SphereGeometry(0.014,10,10),new THREE.MeshBasicMaterial({color:0xffffff}));hi.position.set(0.062,0.028,0.022);
+    eg.add(w,iris,p,hi);eg.position.set(0.085,0.035,z*0.115);
+    const lid=new THREE.Mesh(new THREE.SphereGeometry(0.082,18,16,0,Math.PI*2,0,Math.PI*0.5),mFur);lid.position.copy(eg.position);
+    eg.userData.lid=lid;return eg;
+  }
   parts.eyeL=eye(-1);parts.eyeR=eye(1);
   headGroup.add(parts.eyeL,parts.eyeR,parts.eyeL.userData.lid,parts.eyeR.userData.lid);
   parts.bodyPivot.add(headGroup);parts.headGroup=headGroup;
@@ -835,23 +831,43 @@ function buildMarten(stageColor){
   parts.legs=[];
   function leg(x,z,front){
     const sh=new THREE.Group();sh.position.set(x,front?0.52:0.5,z);sh.userData.front=front;sh.userData.baseX=x;sh.userData.baseZ=z;
-    const upper=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.05,0.18,12),mFurDark);upper.position.y=-0.09;upper.castShadow=true;sh.add(upper);
+    const upper=new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.052,0.18,14),mFurDark);upper.position.y=-0.09;upper.castShadow=true;sh.add(upper);
     const el=new THREE.Group();el.position.y=-0.18;sh.add(el);
-    const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.045,0.18,12),mFurDark);lower.position.y=-0.09;lower.castShadow=true;el.add(lower);
-    const paw=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,10),mFurDark);paw.position.y=-0.18;paw.scale.set(1,0.45,1.3);paw.castShadow=true;el.add(paw);
-    for(let f=-1;f<=1;f++){const toe=new THREE.Mesh(new THREE.SphereGeometry(0.018,8,8),mFurDark);toe.position.set(0,-0.2,f*0.025);toe.scale.set(1,0.6,1);el.add(toe);}
+    const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.048,0.18,14),mFurDark);lower.position.y=-0.09;lower.castShadow=true;el.add(lower);
+    const paw=new THREE.Mesh(new THREE.SphereGeometry(0.062,14,12),mFurDark);paw.position.y=-0.18;paw.scale.set(1,0.5,1.35);paw.castShadow=true;el.add(paw);
+    for(let f=-1;f<=1;f++){const toe=new THREE.Mesh(new THREE.SphereGeometry(0.019,8,8),mFurDark);toe.position.set(0,-0.21,f*0.026);toe.scale.set(1,0.55,1);el.add(toe);}
     sh.userData.elbow=el;parts.bodyPivot.add(sh);parts.legs.push(sh);return sh;
   }
   leg(0.26,-0.16,1);leg(0.26,0.16,1);leg(-0.32,-0.16,0);leg(-0.32,0.16,0);
-  // ХВОСТ — длинный сегментированный (у куницы = тело + ½), пушистый к концу
-  parts.tail=new THREE.Group();parts.tail.position.set(-0.20,0.50,0);parts.tail.userData.baseY=0.5;
-  for(let i=0;i<9;i++){const r=0.13-i*0.009;const g=new THREE.SphereGeometry(Math.max(0.045,r),16,14);const m=new THREE.Mesh(g,i>=7?mFurDark:mFur);m.position.set(-i*0.165,i*0.006,Math.sin(i*0.4)*0.02);m.castShadow=true;parts.tail.add(m);}
-  const tip=new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12),mFurDark);tip.position.set(-9*0.165,9*0.006,Math.sin(9*0.4)*0.02);parts.tail.add(tip);
+  // ХВОСТ — длинная плавная труба (TubeGeometry) с постепенным утолщением к концу, тёмный кончик
+  // куница: длина хвоста ≈ тело + ½, пушистый к концу
+  parts.tail=new THREE.Group();parts.tail.position.set(-0.18,0.50,0);parts.tail.userData.baseY=0.5;
+  // контрольные точки изгиба (мягкая S-кривая назад и вниз)
+  const tailPts=[];for(let i=0;i<=10;i++){const tt=i/10;const x=-tt*1.05;const y=Math.sin(tt*Math.PI*0.7)*0.06-tt*0.04;const z=Math.sin(tt*Math.PI*1.3)*0.03;tailPts.push(new THREE.Vector3(x,y,z));}
+  const tailCurve=new THREE.CatmullRomCurve3(tailPts);
+  // сегменты с растущим радиусом → пушистый кончик
+  for(let i=0;i<10;i++){
+    const t0=i/10,t1=(i+1)/10;
+    const r0=0.055+t0*0.045, r1=0.055+t1*0.045;
+    const segGeo=new THREE.TubeGeometry(tailCurve,4,Math.max(0.04,(r0+r1)/2),12,false);
+    const mat=(i>=7)?mFurDark:(i>=5?mFurMid:mFur);
+    const seg=new THREE.Mesh(segGeo,mat);seg.castShadow=true;parts.tail.add(seg);
+  }
+  // пушистый кончик — крупная тёмная сфера
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(0.095,18,16),mFurDark);tip.position.copy(tailPts[10]);tip.scale.set(1,0.95,1);tip.castShadow=true;parts.tail.add(tip);
   parts.bodyPivot.add(parts.tail);
-  // ворс — направленный вдоль тела (назад), 280 шт, короче на животе
-  const furGeo=new THREE.ConeGeometry(0.014,0.075,4);furGeo.translate(0,0.038,0);
-  const inst=new THREE.InstancedMesh(furGeo,furMat(fTop,0xffd098,0.85),280);const dummy=new THREE.Object3D();let idx=0;
-  for(let j=0;j<280&&idx<280;j++){const ang=Math.random()*Math.PI*2;const rr=0.20+Math.random()*0.06;const yy=0.50+Math.random()*0.14;dummy.position.set(Math.cos(ang)*rr-0.08,yy,Math.sin(ang)*rr*0.85);dummy.rotation.set((Math.random()-0.5)*0.5,Math.random()*Math.PI*2,1.2+(Math.random()-0.5)*0.4);const s=0.5+Math.random()*0.6;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(idx,dummy.matrix);idx++;}
+  // ворс — направленный вдоль тела (назад), гуще на спине и хвосте, короче на животе
+  const furGeo=new THREE.ConeGeometry(0.013,0.07,4);furGeo.translate(0,0.035,0);
+  const inst=new THREE.InstancedMesh(furGeo,furMat(fTop,0xffd098,0.85),360);const dummy=new THREE.Object3D();let idx=0;
+  for(let j=0;j<360&&idx<360;j++){
+    const ang=Math.random()*Math.PI*2;const rr=0.21+Math.random()*0.05;
+    const yy=0.50+Math.random()*0.16; // спина и бока
+    const sideBoost=Math.abs(Math.sin(ang)); // гуще по верху
+    if(Math.random()>sideBoost*0.7+0.3)continue;
+    dummy.position.set(Math.cos(ang)*rr-0.06,yy,Math.sin(ang)*rr*0.88);
+    dummy.rotation.set((Math.random()-0.5)*0.4,Math.random()*Math.PI*2,1.25+(Math.random()-0.5)*0.35);
+    const s=0.55+Math.random()*0.55;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(idx,dummy.matrix);idx++;
+  }
   inst.count=idx;parts.bodyPivot.add(inst);parts.fur=inst;
   return {root,parts};
 }
@@ -1541,55 +1557,6 @@ function showEvent(html){const el=document.getElementById("evtToast");el.innerHT
 function log(msg,cls){logFor(game.current,msg,cls);}
 function logFor(idx,msg,cls){const el=document.getElementById("log");const t=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});const pp=document.createElement("p");pp.className="new"+(cls?" "+cls:"");pp.innerHTML=`<span class="t">${t}</span>${game.pets[idx]?game.pets[idx].name+": ":""}${msg}`;el.prepend(pp);el.querySelectorAll("p").forEach((x,i)=>{if(i>0)x.classList.remove("new");});while(el.children.length>30)el.removeChild(el.lastChild);}
 
-// ====== Онбординг (первая минута) ======
-const ONBOARD_STEPS=[
-  {sel:"#c3d",title:"Это твой зверёк",text:"Он живёт своей жизнью: дышит, бродит, спит. Тапни по нему — он отзовётся и покажет, чего хочет. Можно крутить сцену пальцем, щипком — приблизить."},
-  {sel:"#vitals",title:"Жизненные показатели",text:"Семь полосок: голод, жажда, чистота, энергия, радость, общение и здоровье. Когда полоска краснеет — пора действовать. Если все держатся высоко — зверёк выздоравливает."},
-  {sel:"#miniRing",title:"Быстрые действия",text:"Шесть кнопок: покормить, напоить, умыть, уложить спать, погладить, поиграть. Наведи и подержи — увидишь подпись. Зверь сам просит то, что ему нужно."},
-  {sel:"#bigBtn",title:"Умная кнопка",text:"Не знаешь, что делать? Нажми большую кнопку — она выберет то, чего зверьку сейчас не хватает больше всего."},
-  {sel:"#locBar",title:"Локации",text:"Зови зверька в норку, на поляну, к ручью, в лес или на опушку. Каждое место по-своему питает: лес — голод, ручей — жажду, норка — сон. Зверь и сам туда уходит по нужде."},
-  {sel:"#goal",title:"Задание дня",text:"Каждый день — маленькая цель: покормить трижды, поиграть дважды… Выполнишь — получишь награду. Загляни в «Награды» (иконка кубка сверху)."},
-  {sel:"#scene3d",title:"День и ночь",text:"Мир живёт по реальному времени: небо, свет и настроение зверька меняются от рассвета к закату. Ночью он хочет спать и быстрее восстанавливается. Зимой трава седеет, осенью — рыжеет."},
-  {sel:null,title:"Готово!",text:"Больше не мешаю. Зверёк сам подскажет, когда голоден или скучает. Заглядывай почаще — и береги того, кого приручил."}
-];
-let obStep=0;
-function startOnboarding(){
-  if(!game||!game.onboardingDone===undefined)game.onboardingDone=false;
-  if(game.onboardingDone)return;
-  obStep=0;document.getElementById("onboard").classList.add("show");
-  showOnboardStep();
-}
-function showOnboardStep(){
-  const s=ONBOARD_STEPS[obStep];
-  document.getElementById("obTitle").textContent=s.title;
-  document.getElementById("obText").textContent=s.text;
-  const steps=document.getElementById("obSteps");steps.innerHTML="";
-  for(let i=0;i<ONBOARD_STEPS.length;i++){const sp=document.createElement("span");if(i<=obStep)sp.classList.add("on");steps.appendChild(sp);}
-  // подсветка элемента
-  let spot=document.querySelector(".onboard-spot");
-  if(spot)spot.remove();
-  document.getElementById("onboard").classList.toggle("show",true);
-  if(s.sel){
-    const el=document.querySelector(s.sel);
-    if(el){
-      const r=el.getBoundingClientRect();
-      spot=document.createElement("div");spot.className="onboard-spot";
-      spot.style.left=r.left+"px";spot.style.top=r.top+"px";spot.style.width=r.width+"px";spot.style.height=r.height+"px";
-      document.body.appendChild(spot);
-    }
-  }
-}
-function nextOnboarding(){
-  obStep++;
-  if(obStep>=ONBOARD_STEPS.length){endOnboarding();return;}
-  showOnboardStep();
-}
-function endOnboarding(){
-  obStep=0;game.onboardingDone=true;save(false);
-  document.getElementById("onboard").classList.remove("show");
-  const spot=document.querySelector(".onboard-spot");if(spot)spot.remove();
-}
-
 function onDeath(idx){const p=game.pets[idx];document.getElementById("ripMsg").textContent=p.name+" прожил "+ageTextOf(p)+". Стадия: "+currentStageOf(p).name+". Береги тех, кого приручил.";document.getElementById("rip").classList.add("show");}
 function save(notify){try{localStorage.setItem(SAVE_KEY,JSON.stringify(game));if(notify)bubble("Сохранено");}catch(e){}}
 function load(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
@@ -1605,9 +1572,6 @@ function startGame(){
   clearInterval(tickTimer);tickTimer=setInterval(tick,1000);
   render();log(cur().name+" ждёт заботы");
   if(cur().lastGoalDay<0){rollDailyGoal(cur());cur().lastGoalDay=ageDaysOf(cur());}
-  // онбординг для нового игрока
-  if(game.onboardingDone===undefined)game.onboardingDone=false;
-  if(!game.onboardingDone){setTimeout(startOnboarding,600);}
 }
 function renderKindPreviews(){
   const kinds=[["marten","#9a6a3a"],["cat","#c87838"],["fox","#c85820"],["hare","#b8a890"],["hedge","#6a5038"]];
