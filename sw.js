@@ -1,5 +1,5 @@
 // Service Worker для Куница-тамагочи (офлайн-режим, 3D-версия)
-const CACHE = "pet-v8";
+const CACHE = "pet-v9";
 const ASSETS = [
   "./marten-life.html",
   "./manifest.webmanifest",
