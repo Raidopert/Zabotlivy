@@ -228,6 +228,31 @@
   body.overlay .wrap{max-width:340px;background:rgba(244,237,224,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 44px rgba(0,0,0,.3)}
   @media (orientation:landscape) and (max-height:480px){.log{height:36px}#scene3d{min-height:140px}}
   @media (max-width:360px){.big-btn{padding:11px 18px;font-size:13px}.mini{width:42px;height:42px}.vital .info span{display:none}.goal{max-width:50vw}}
+  /* ===== Десктоп-режим: 3D слева на всю высоту, панель справа ===== */
+  @media (min-width:900px){
+    .wrap{display:grid;grid-template-columns:1fr 380px;grid-template-rows:1fr;max-width:1480px;height:100%;gap:0;padding-top:0;background:transparent;align-items:stretch}
+    header{grid-column:2;grid-row:1;align-self:start;border-radius:14px 14px 0 0;margin:14px 14px 0}
+    .pet-tabs{grid-column:2;grid-row:1;align-self:start;margin:0 14px;background:var(--panel);border-radius:0}
+    #scene3d{grid-column:1;grid-row:1;min-height:0;border-radius:16px;margin:14px 0 14px 14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+    .log-wrap{grid-column:2;grid-row:1;align-self:end;border-radius:0 0 14px 14px;margin:0 14px 14px}
+    /* оверлеи внутри сцены — масштабируем под широкую сцену */
+    .vitals{left:18px;right:18px}
+    .mini-ring{left:18px;right:18px}
+    .loc-bar{left:18px;right:18px}
+    .goal{font-size:13px;padding:9px 13px;top:20px;max-width:50%}
+    .bubble{font-size:15px;padding:10px 18px;top:14%}
+    .top-btns{top:20px;right:20px}
+    .top-btns .icon-btn{width:44px;height:44px}
+    .main-action{bottom:92px}
+    .big-btn{padding:14px 26px;font-size:16px}
+    .vital{flex:1 1 0;max-width:none}
+    .log{height:120px}
+    .overlay{border-radius:16px}
+  }
+  @media (min-width:1280px){
+    .wrap{grid-template-columns:1fr 420px;max-width:1760px}
+    .log{height:160px}
+  }
 </style>
 </head>
 <body>
