@@ -612,6 +612,21 @@ let petSpeed=0,walkPhase=0,actionLock=0;               // скорость, фа
 
 function init3D(){
   const canvas=document.getElementById("c3d");
+  // Если контейнер ещё не от layout'ился (iframe/preview — нулевой размер),
+  // откладываем init3D до момента, когда canvas получит реальные размеры.
+  if(!ensureCanvasSize()){
+    if(window._init3DRetry)return; // уже ждём
+    window._init3DRetry=true;
+    if("ResizeObserver" in window){
+      const ro=new ResizeObserver(()=>{if(ensureCanvasSize()){ro.disconnect();window._init3DRetry=false;init3D();}});
+      ro.observe(document.getElementById("scene3d"));
+    }
+    // fallback: повторная попытка через таймеры (на случай отсутствия ResizeObserver)
+    setTimeout(()=>{if(ensureCanvasSize()&&!renderer){window._init3DRetry=false;init3D();}},100);
+    setTimeout(()=>{if(ensureCanvasSize()&&!renderer){window._init3DRetry=false;init3D();}},500);
+    setTimeout(()=>{if(ensureCanvasSize()&&!renderer){window._init3DRetry=false;init3D();}},1500);
+    return;
+  }
   isMobile=window.matchMedia("(pointer:coarse)").matches||/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
   renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,isMobile?1.5:2));
@@ -699,7 +714,14 @@ function init3D(){
   scene.add(poiGroup);
   petGroup=new THREE.Group();scene.add(petGroup);rebuildPet();petGroup.position.set(petPos.x,0.28,petPos.z);petGroup.rotation.y=petFacing;
   clock=new THREE.Clock();
-  window.addEventListener("resize",onResize);setupTouch();animate();
+  window.addEventListener("resize",onResize);
+  // ResizeObserver: отслеживает реальную смену размера #scene3d (работает в iframe/preview,
+  // где window.resize не срабатывает при изменении layout)
+  if("ResizeObserver" in window){const ro=new ResizeObserver(()=>onResize());ro.observe(document.getElementById("scene3d"));}
+  // отложенный resize на случай позднего layout
+  window.addEventListener("load",onResize);
+  setTimeout(onResize,100);setTimeout(onResize,500);
+  setupTouch();animate();
 }
 function makePrecip(color,count,elong){
   const g=new THREE.Group();
@@ -737,7 +759,19 @@ function updateAmbient(dt){
   ambientNight.children.forEach((m,i)=>{const u=m.userData;m.position.x=u.cx+Math.sin(t*u.spd+u.ph)*0.5;m.position.y=u.cy+Math.cos(t*u.spd*0.7+u.ph)*0.3;m.position.z=u.cz+Math.sin(t*u.spd*0.5+u.ph*1.3)*0.5;m.material.opacity=0.5+Math.sin(t*3+u.ph)*0.4;});
 }
 function updateCamera(){const r=Math.max(1.5,camDist);const cx=petPos?petPos.x*0.4:0,cz=petPos?petPos.z*0.4:0;camera.position.set(cx+Math.sin(camAngleY)*Math.cos(camAngleX)*r,Math.sin(camAngleX)*r+0.5,cz+Math.cos(camAngleY)*Math.cos(camAngleX)*r);camera.lookAt(cx,0.55,cz);}
-function onResize(){const c=document.getElementById("c3d");renderer.setSize(c.clientWidth,c.clientHeight,false);camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();}
+function onResize(){
+  const c=document.getElementById("c3d");
+  const w=c.clientWidth,h=c.clientHeight;
+  // защита: если canvas ещё не от layout'ился (iframe/preview), пропускаем —
+  // ResizeObserver/таймер вызовет onResize снова, когда размер появится
+  if(!w||!h)return;
+  renderer.setSize(w,h,false);
+  if(camera){camera.aspect=w/h;camera.updateProjectionMatrix();}
+}
+function ensureCanvasSize(){
+  const c=document.getElementById("c3d");
+  return c.clientWidth>0&&c.clientHeight>0;
+}
 
 // ====== Мех-материал с sheen-пушистостью ======
 function furMat(col,sheen,roughness){return new THREE.MeshPhysicalMaterial({color:col,roughness:roughness||0.85,metalness:0.0,sheen:1.0,sheenColor:new THREE.Color(sheen||0xffe0b0),sheenRoughness:0.45,clearcoat:0.05,clearcoatRoughness:0.7});}
