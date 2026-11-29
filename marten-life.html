@@ -197,6 +197,14 @@
   .ach-badge.got svg{opacity:1;color:var(--amber-soft)}
   .ach-badge .nm{font-size:7px;color:var(--muted);text-align:center;line-height:1.1}
   .ach-badge.got .nm{color:var(--panel-2)}
+  /* дневник */
+  .diary{display:flex;flex-direction:column;gap:10px;max-width:380px;max-height:60vh;overflow-y:auto;padding:4px}
+  .diary-entry{background:rgba(244,237,224,.06);border:1px solid rgba(244,237,224,.12);border-left:3px solid var(--amber);border-radius:10px;padding:10px 12px}
+  .diary-day{font-size:11px;color:var(--amber-soft);font-weight:600;margin-bottom:4px}
+  .diary-text{font-size:13px;line-height:1.5;color:var(--panel-2)}
+  /* streak-индикатор */
+  .streak{position:absolute;top:14px;left:14px;background:rgba(244,237,224,.92);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:4px;z-index:7;box-shadow:var(--shadow-soft)}
+  .streak span:first-child{font-size:14px}
   /* виджет */
   body.widget{background:transparent}
   body.widget .wrap{max-width:240px;box-shadow:0 10px 32px rgba(0,0,0,.3);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
@@ -268,9 +276,11 @@
       <div class="event-toast" id="evtToast"></div>
       <div class="top-btns">
         <button class="icon-btn" id="rewBtn" title="Награды"><span id="rewIc"></span><span class="badge" id="rewBadge" style="display:none">0</span></button>
+        <button class="icon-btn" id="diaryBtn" title="Дневник"><span id="diaryIc"></span><span class="badge" id="diaryBadge" style="display:none">0</span></button>
         <button class="icon-btn" id="saveBtn" title="Сохранить"><span id="saveIc"></span></button>
         <button class="icon-btn" id="viewToggle" title="Переключить 2D/3D"><span id="viewIc"></span></button>
       </div>
+      <div class="streak" id="streak" style="display:none"><span>🐾</span><span id="streakNum">0</span></div>
       <div class="loc-bar" id="locBar"></div>
       <div class="tip" id="tip">Тапни по зверьку — он отзовётся</div>
       <div class="vitals" id="vitals"></div>
@@ -279,12 +289,6 @@
         <button class="big-btn" id="bigBtn" onclick="smartAction()"><span id="bigIc"></span><span id="bigLbl">Погладить</span></button>
       </div>
       <div class="rip" id="rip"><div class="em">🕊</div><h2>Питомец ушёл</h2><p id="ripMsg" style="color:var(--soft);font-size:13px;max-width:300px"></p><button class="btn" onclick="newPetAtSlot()">Завести нового</button></div>
-    </div>
-    <div class="overlay" id="intro">
-      <div style="font-size:56px;opacity:.7">🌿</div>
-      <h2>Тихая долина</h2>
-      <p>Спокойный тамагочи о лесном зверьке. Заботься одной рукой — тапай по зверьку, и он сам покажет, чего хочет. Зверёк живёт своей жизнью: дышит, спит, бродит по локациям. Работает офлайн.</p>
-      <button class="btn" onclick="startGame()">Войти в долину</button>
     </div>
     <div class="overlay" id="kindPick" style="display:none">
       <h2 id="kindTitle">Кого приютить?</h2>
@@ -302,6 +306,12 @@
       <div class="rewards" id="rewardsList"></div>
       <button class="btn ghost" onclick="document.getElementById('rewardsOverlay').classList.remove('show')">Закрыть</button>
     </div>
+    <div class="overlay" id="diaryOverlay" style="display:none">
+      <h2>📖 Дневник куницы</h2>
+      <p style="color:var(--soft);font-size:12px;margin-top:-8px">Каждый день куница записывает, как прошёл день и что ей приснилось</p>
+      <div class="diary" id="diaryList"></div>
+      <button class="btn ghost" onclick="document.getElementById('diaryOverlay').classList.remove('show')">Закрыть</button>
+    </div>
   </div>
 
   <div class="stats-toggle"><button onclick="toggleStats()" id="statsBtn"><span>Подробные статы</span><span id="statsArrow">▾</span></button></div>
@@ -310,6 +320,7 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
+<script src="assets/bgs.js"></script>
 <script>
 "use strict";
 // ====== Тихая долина v8: природный реализм + FSM-поведение ======
@@ -352,7 +363,9 @@ const SVG={
   fox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l2-3 3 2M20 8l-2-3-3 2"/><path d="M5 10c1 5 4 8 7 8s6-3 7-8c-2 1-4 1-7 1s-5 0-7-1z"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/><path d="M11 16l1 1 1-1"/></svg>',
   hare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6c0-2 1-3 2-3s1 1 1 3M14 5c0-2 1-3 2-3s1 1 1 3"/><path d="M6 11c0-3 3-5 6-5s6 2 6 5c0 4-3 7-6 7s-6-3-6-7z"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg>',
   hedge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c0-5 4-8 9-8s9 3 9 6c0 2-2 3-4 3M3 14c0 1 1 2 3 2h13c2 0 4-1 4-3"/><path d="M6 11l1-2M9 10l1-2M12 9l1-2M15 10l1-2"/><circle cx="18" cy="14" r="1"/></svg>',
-  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>'
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M4 17h2"/></svg>',
+  task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 15l2 2 3-3"/></svg>'
 };
 
 // заголовок
@@ -363,6 +376,8 @@ document.getElementById("saveBtn").onclick=()=>save(true);
 document.getElementById("rewBtn").onclick=showRewards;
 document.getElementById("viewIc").innerHTML=SVG.layers;
 document.getElementById("viewToggle").onclick=toggleView;
+document.getElementById("diaryIc").innerHTML=SVG.book;
+document.getElementById("diaryBtn").onclick=showDiary;
 
 const STAT_DEFS=[
   {k:"hunger",label:"Сытость",ic:"apple",color:"#c4823a"},
@@ -477,11 +492,19 @@ function newPet(name,kind){
     lastGoalDay:-1,goalIdx:0,goalDone:false};
 }
 function defaultGame(){
-  return{version:8,pets:[newPet(null,"marten")],current:0,weather:"clear",lastWeatherDay:-1,lastEventDay:-1,achievements:{}};
+  return{version:8,pets:[newPet(null,"marten")],current:0,weather:"clear",lastWeatherDay:-1,lastEventDay:-1,achievements:{},diary:[],lastDiaryDay:-1,streak:0,lastStreakDay:-1,dailyTasks:[]};
 }
 function migrate(s){
   if(!s)return null;
-  if(s.version>=8)return s;
+  if(s.version>=8){
+    // доп. поля для дневника/streak (миграция внутри v8)
+    if(!s.diary)s.diary=[];
+    if(s.lastDiaryDay===undefined)s.lastDiaryDay=-1;
+    if(s.streak===undefined)s.streak=0;
+    if(s.lastStreakDay===undefined)s.lastStreakDay=-1;
+    if(!s.dailyTasks)s.dailyTasks=[];
+    return s;
+  }
   // v7 -> v8: переносим статы
   if(s.version===7&&s.pets){
     for(const p of s.pets){
@@ -511,6 +534,111 @@ function clamp(v){return Math.max(0,Math.min(100,v));}
 function currentMoodOf(p){const avg=(p.joy+p.hunger+p.social+p.energy)/4;if(p.health<35||avg<30)return "sad";if(avg>65)return "happy";return "neutral";}
 function moodLabelOf(p){const s=deriveState(p);const map={hungry:"Голоден",thirsty:"Хочет пить",sleepy:"Сонный",dirty:"Грязный",lonely:"Скучает",sick:"Болен",playful:"Игривый",idle:"Спокоен",eating:"Ест",petted:"Доволен"};return map[s]||"Спокоен";}
 // isNightReal объявлена ниже, рядом с timeOfDay/nightFactor (плавный день-ночь)
+
+// ====== Дневник куницы ======
+// тёплые шаблоны записей по тому, как прошёл день (по счётчикам)
+function diaryEntryFor(p){
+  const day=ageDaysOf(p);
+  const lines=[];
+  // начало
+  if(p.fedToday>0)lines.push(`Сегодня меня покормили ${p.fedToday} раз. Кашка была тёплая.`);
+  if(p.drinkedToday>0)lines.push(`Пил водичку ${p.drinkedToday} раз. Свежая.`);
+  if(p.playedToday>0)lines.push(`Играли ${p.playedToday} раз. Хвостик до сих пор дёргается.`);
+  if(p.petToday>0)lines.push(`Меня гладили ${p.petToday} раз. Мур.`);
+  if(p.bathedToday>0)lines.push(`Умыли ${p.bathedToday} раз. Чистенький.`);
+  if(p.exploredToday>0)lines.push(`Гулял ${p.exploredToday} раз. Нашёл интересные запахи.`);
+  if(p.healedToday>0)lines.push(`Лечился. Скоро поправлюсь.`);
+  // настроение
+  const mood=deriveState(p);
+  if(mood==="happy")lines.push("Был очень доволен этим днём.");
+  else if(mood==="sleepy")lines.push("Подремал на солнышке.");
+  else if(mood==="sick")lines.push("Немного приболел, но держусь.");
+  else if(mood==="sad")lines.push("Сегодня было грустновато.");
+  // сны (ночью)
+  const dream=DREAMS[Math.floor(Math.random()*DREAMS.length)];
+  lines.push("Приснилось: "+dream);
+  // итог
+  const main=lines.length>0?lines.join(" "):"Тихий день. Сидел и смотрел на облака.";
+  return{day:day,text:main,date:new Date().toLocaleDateString("ru-RU")};
+}
+const DREAMS=[
+  "как я ловлю солнечного зайчика по всей поляне",
+  "будто я большой и бегу по бесконечному лесу",
+  "что хозяин принёс целую гору вкусной каши",
+  "как я разгоняю грозовые тучи хвостом",
+  "что нашёл друзей-зайчиков и играли до утра",
+  "будто сплю на облаке, а оно мягкое-мягкое",
+  "как пью из ручья, в котором плавают звёзды",
+  "что превратился в рыжую белку и прыгал по веткам",
+  "будто наступила вечная весна и всё цветёт",
+  "как хозяин гладит меня по голове, а я мурчу"
+];
+function maybeRollDiary(){
+  const p=cur();if(!p||!p.alive)return;
+  const d=ageDaysOf(p);
+  if(d!==game.lastDiaryDay){
+    if(game.lastDiaryDay>=0){  // не в первый день
+      const e=diaryEntryFor(p);
+      game.diary.unshift(e);  // новые сверху
+      if(game.diary.length>60)game.diary.length=60;  // ограничим
+      log("Запись в дневник: день "+(e.day),"evt");
+    }
+    game.lastDiaryDay=d;
+  }
+}
+function showDiary(){
+  const ov=document.getElementById("diaryOverlay");
+  const list=document.getElementById("diaryList");
+  if(!game.diary||game.diary.length===0){list.innerHTML='<p style="color:var(--soft);text-align:center;padding:20px">Дневник пока пуст. Загляни завтра — куница напишет первую запись.</p>';}
+  else{
+    list.innerHTML=game.diary.map(e=>`<div class="diary-entry"><div class="diary-day">День ${e.day} · ${e.date}</div><div class="diary-text">${e.text}</div></div>`).join("");
+  }
+  ov.classList.add("show");
+}
+
+// ====== Ежедневный streak (возврат подряд) ======
+function maybeRollStreak(){
+  const today=new Date().toDateString();
+  if(game.lastStreakDay===today)return;  // уже зачли сегодня
+  const yesterday=new Date(Date.now()-86400000).toDateString();
+  if(game.lastStreakDay===yesterday)game.streak++;
+  else game.streak=1;  // новый старт
+  game.lastStreakDay=today;
+  // награда за серию — мягкая, не давит
+  const p=cur();if(p&&p.alive){
+    const reward=Math.min(game.streak,7);  // кап на 7
+    p.joy=clamp(p.joy+reward);p.social=clamp(p.social+reward);
+    if(game.streak===7){log("Серия из 7 дней подряд! Подарок: +радость.","evt");showEvent('<span class="em">'+SVG.heart+'</span><b>Седьмой день подряд!</b>Куница счастлива твоему вниманию.');}
+    else{log("Заходишь "+game.streak+" дн. подряд — серии сердечка 🐾","evt");}
+  }
+}
+
+// ====== Миссии дня (3 задачки) ======
+const TASK_POOL=[
+  {id:"pet3",text:"Погладь куницу 3 раза",check:p=>p.petToday>=3,reward:"joy"},
+  {id:"feed1",text:"Покорми любимым лакомством",check:p=>p.fedToday>=1,reward:"hunger"},
+  {id:"play2",text:"Поиграй 2 минуты",check:p=>p.playedToday>=1,reward:"joy"},
+  {id:"drink1",text:"Напои водичкой",check:p=>p.drinkedToday>=1,reward:"thirst"},
+  {id:"bath1",text:"Умой куницу",check:p=>p.bathedToday>=1,reward:"clean"},
+  {id:"explore1",text:"Исследуй что-нибудь",check:p=>p.exploredToday>=1,reward:"social"}
+];
+function rollDailyTasks(){
+  const pool=[...TASK_POOL];
+  const tasks=[];
+  for(let i=0;i<3&&pool.length;i++){
+    const idx=Math.floor(Math.random()*pool.length);
+    tasks.push({...pool[idx],done:false});
+    pool.splice(idx,1);
+  }
+  game.dailyTasks=tasks;
+}
+function checkDailyTasks(){
+  const p=cur();if(!p||!p.alive)return;
+  for(const t of game.dailyTasks){
+    if(!t.done&&t.check(p)){t.done=true;const r=t.reward;p[r]=clamp(p[r]+15);log("Задание выполнено: "+t.text,"evt");bubble("Маленькая победа дня ✓");}
+  }
+}
+function tasksDoneCount(){return(game.dailyTasks||[]).filter(t=>t.done).length;}
 
 // ====== Тик ======
 function tick(){
@@ -545,7 +673,7 @@ function tick(){
   }
   const p=cur();
   const d=ageDaysOf(p);
-  if(d!==game.lastWeatherDay){game.lastWeatherDay=d;const rw=rollWeather();game.weather=rw.id;resetDailyCounters(p);rollDailyGoal(p);}
+  if(d!==game.lastWeatherDay){game.lastWeatherDay=d;const rw=rollWeather();game.weather=rw.id;resetDailyCounters(p);rollDailyGoal(p);maybeRollStreak();rollDailyTasks();showTasksToast();maybeRollDiary();}
   if(d!==game.lastEventDay){game.lastEventDay=d;if(d>0)rollEvent();}
   if(p.alive&&!p.ail&&Math.random()<0.003*(1+(p.clean<20?1.5:0)+(p.energy<15?1.0:0)+(p.health<40?1.0:0))){rollAilmentForCurrent();}
   checkAchievements();
@@ -554,6 +682,13 @@ function tick(){
 function resetDailyCounters(p){p.fedToday=0;p.petToday=0;p.playedToday=0;p.exploredToday=0;p.bathedToday=0;p.healedToday=0;p.drinkedToday=0;}
 function rollDailyGoal(p){const g=DAILY_GOALS[Math.floor(Math.random()*DAILY_GOALS.length)];p.goalIdx=DAILY_GOALS.indexOf(g);p.goalDone=false;showGoalToast(g);}
 function showGoalToast(g){showEvent('<span class="em">'+(SVG[g.ic]||SVG.target)+'</span><b>Цель дня</b>'+g.text);log("Цель дня: "+g.text,"evt");}
+function showTasksToast(){
+  if(!game.dailyTasks||!game.dailyTasks.length)return;
+  setTimeout(()=>{
+    const list=game.dailyTasks.map(t=>(t.done?"✓ ":"○ ")+t.text).join("\n");
+    showEvent('<span class="em">'+SVG.task+'</span><b>Задания дня</b>'+list);
+  },3500);
+}
 function rollEvent(){const tot=EVENTS.reduce((a,e)=>a+e.w,0);let r=Math.random()*tot;let pick=EVENTS[0];for(const e of EVENTS){if((r-=e.w)<=0){pick=e;break;}}pick.apply(cur());showEvent('<span class="em">'+(SVG[pick.em]||SVG.leaf)+'</span>'+pick.msg);log("Событие: "+pick.name,"evt");}
 function rollAilmentForCurrent(){
   const p=cur();
@@ -1279,42 +1414,63 @@ function toggleView(){
   else{c3.classList.remove("hide");c2.classList.add("hide");btn.classList.remove("active");}
   if(game)log(viewMode==="2d"?"Мультяшный вид":"Объёмный вид");
 }
-// фон 2D-сцены по времени суток (как в 3D, но мягче, мультяшно)
+// ====== ИИ-фоны локаций (загружаются один раз) ======
+const BG2D={}; // id локации -> Image
+const BG_PATHS={forest:"assets/bg_forest.png",glade:"assets/bg_glade.png",home:"assets/bg_glade.png",stream:"assets/bg_glade.png",edge:"assets/bg_forest.png"};
+(function loadBgs(){
+  const DATA=typeof BG2D_DATA!=="undefined"?BG2D_DATA:null;
+  for(const id in BG_PATHS){
+    const img=new Image();
+    // предпочтительно data URI (избегает tainted canvas на file://)
+    const file=id==="forest"||id==="edge"?"bg_forest":"bg_glade";
+    if(DATA&&DATA[file]){img.src=DATA[file];}
+    else{img.src=BG_PATHS[id];}
+    BG2D[id]=img;
+  }
+})();
+// текущая локация зверя (по petPos — ближайший POI, иначе по cur().location)
+function currentLocId(){
+  if(game&&cur()){const l=cur().location;if(l&&BG2D[l]&&BG2D[l].complete&&BG2D[l].naturalWidth>0)return l;}
+  // по ближайшему POI к petPos
+  let best="glade",bd=1e9;
+  for(const p of POIS){const d=Math.hypot(p.x-petPos.x,p.z-petPos.z);if(d<bd){bd=d;best=p.id;}}
+  return best;
+}
+// фон 2D-сцены: ИИ-изображение по локации + мягкий оверлей времени суток
 function draw2DBackground(ctx,w,h,t){
-  // время суток 0..1 (синхрон с isNightReal/фазой неба)
   const ph=dayPhase();
-  // небо — мягкий градиент
-  let topC,botC,sun;
-  if(ph<0.25){topC="#f5c8a0";botC="#e89878";sun="#ffe2a0";}        // рассвет
-  else if(ph<0.55){topC="#bfe0e8";botC="#a8c8a0";sun="#fff4c0";}   // день
-  else if(ph<0.78){topC="#f0b890";botC="#c87858";sun="#ffcaa0";}   // закат
-  else{topC="#2a3a5a";botC="#4a5a4a";sun="#e8e0c0";}              // ночь
-  const g=ctx.createLinearGradient(0,0,0,h*0.7);
-  g.addColorStop(0,topC);g.addColorStop(1,botC);
-  ctx.fillStyle=g;ctx.fillRect(0,0,w,h*0.7);
-  // солнце/луна — мягкий круг
-  const sx=w*0.78,sy=h*0.18;
-  ctx.fillStyle=sun;ctx.globalAlpha=0.9;
-  ctx.beginPath();ctx.arc(sx,sy,Math.min(w,h)*0.05,0,Math.PI*2);ctx.fill();
-  // ночью — кратер-блик
-  if(ph>=0.78){ctx.globalAlpha=0.4;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(sx-4,sy-3,3,0,Math.PI*2);ctx.fill();}
+  // 1) ИИ-фон по локации (cover-fit)
+  const id=currentLocId();
+  const img=BG2D[id]||BG2D.glade;
+  if(img&&img.complete&&img.naturalWidth>0){
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    const s=Math.max(w/iw,h/ih);
+    const dw=iw*s,dh=ih*s;
+    ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+  }else{
+    // запасной procedural-фон, пока картинка грузится
+    const g=ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,"#bfe0e8");g.addColorStop(0.7,"#a8c8a0");g.addColorStop(1,"#4a5a32");
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  // 2) мягкий цветовой оверлей по времени суток (создаёт настроение, не перекрывает фон)
+  let ovCol,ovA;
+  if(ph<0.25){ovCol="#f5b888";ovA=0.18;}        // рассвет — тёплый
+  else if(ph<0.55){ovCol="#ffffff";ovA=0.0;}     // день — нейтрально
+  else if(ph<0.78){ovCol="#e8804a";ovA=0.22;}    // закат — оранжевый
+  else{ovCol="#1a2a4a";ovA=0.45;}               // ночь — синий затемнение
+  if(ovA>0){ctx.fillStyle=ovCol;ctx.globalAlpha=ovA;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;}
+  // 3) солнце/луна — мягкий круг в углу
+  const sx=w*0.82,sy=h*0.16;
+  const isNight=ph>=0.78;
+  ctx.fillStyle=isNight?"#e8e0c0":"#fff4c0";ctx.globalAlpha=0.85;
+  ctx.beginPath();ctx.arc(sx,sy,Math.min(w,h)*0.045,0,Math.PI*2);ctx.fill();
+  if(isNight){ctx.globalAlpha=0.4;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(sx-4,sy-3,3,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;
-  // дальние холмы — 2 мягких слоя
-  ctx.fillStyle=ph>=0.78?"#3a4a4a":"#9ab890";
-  ctx.beginPath();ctx.moveTo(0,h*0.55);
-  for(let x=0;x<=w;x+=20){ctx.lineTo(x,h*0.55-Math.sin(x*0.01)*h*0.04);}
-  ctx.lineTo(w,h*0.7);ctx.lineTo(0,h*0.7);ctx.fill();
-  ctx.fillStyle=ph>=0.78?"#2a3a3a":"#7aa070";
-  ctx.beginPath();ctx.moveTo(0,h*0.62);
-  for(let x=0;x<=w;x+=20){ctx.lineTo(x,h*0.62-Math.sin(x*0.015+1)*h*0.05);}
-  ctx.lineTo(w,h*0.7);ctx.lineTo(0,h*0.7);ctx.fill();
-  // земля-трава
-  const gg=ctx.createLinearGradient(0,h*0.7,0,h);
-  gg.addColorStop(0,ph>=0.78?"#3a4a32":"#6a8a4a");gg.addColorStop(1,ph>=0.78?"#2a3a22":"#4a5a32");
-  ctx.fillStyle=gg;ctx.fillRect(0,h*0.7,w,h*0.3);
-  // мелкие травинки
-  ctx.strokeStyle=ph>=0.78?"#4a5a3a":"#7aa050";ctx.lineWidth=1.5;
-  for(let i=0;i<w;i+=14){const tx=i+(i%2?3:-3);const sw=Math.sin(t*1.5+i)*2;ctx.beginPath();ctx.moveTo(tx,h*0.72);ctx.lineTo(tx+sw,h*0.72-8);ctx.stroke();}
+  // 4) лёгкая полупрозрачная «сценa-площадка» под зверьком, чтобы он читался на фоне
+  const gg=ctx.createLinearGradient(0,h*0.62,0,h);
+  gg.addColorStop(0,"rgba(60,80,40,0)");gg.addColorStop(1,isNight?"rgba(30,40,20,0.45)":"rgba(50,70,30,0.30)");
+  ctx.fillStyle=gg;ctx.fillRect(0,h*0.62,w,h*0.38);
 }
 // фаза дня 0..1 (упрощённо, по реальному часу)
 function dayPhase(){
@@ -1376,7 +1532,7 @@ function drawMarten2D(ctx,cx,cy,u,pose,t){
   ctx.translate(cx,cy);
   ctx.scale(sc,sc);
   // --- анимационные параметры по позе ---
-  let breathe=1+Math.sin(t*1.8)*0.018;
+  let breathe=1+Math.sin(t*1.8)*0.022;
   let bob=0,headBob=0,bodyTilt=0,headTilt=0;
   let tailWag=Math.sin(t*1.0)*0.10;
   let earRot=0,eyeOpen=1,blink=0,mouthOpen=0,headDown=0;
@@ -1384,353 +1540,365 @@ function drawMarten2D(ctx,cx,cy,u,pose,t){
     const bt=blinkT-nextBlink;
     if(bt>=0&&bt<0.14)blink=Math.sin(bt/0.14*Math.PI);
   }
-  if(pose==="sleeping"){eyeOpen=0.04;headDown=0.10*u;bodyTilt=-0.22;tailWag=Math.sin(t*0.4)*0.05;earRot=0.45;bob=0.04*u;}
+  if(pose==="sleeping"){eyeOpen=0.04;headDown=0.10*u;bodyTilt=-0.20;tailWag=Math.sin(t*0.4)*0.05;earRot=0.45;bob=0.04*u;}
   else if(pose==="sick"){eyeOpen=0.45;earRot=0.32;bob=Math.sin(t*26)*0.010*u;tailWag=Math.sin(t*0.5)*0.06;}
   else if(pose==="walking"){const ph=walkPhase;bob=Math.abs(Math.sin(ph))*0.045*u;tailWag=Math.sin(ph*0.5)*0.18;headBob=Math.sin(ph*2)*0.018*u;}
   else if(pose==="eating"){headDown=0.09*u;mouthOpen=0.5+Math.sin(t*10)*0.25;tailWag=Math.sin(t*1.2)*0.12;}
   else if(pose==="drinking"){headDown=0.11*u;mouthOpen=0.3+Math.sin(t*8)*0.2;tailWag=Math.sin(t*1.2)*0.12;}
   else if(pose==="petting"){eyeOpen=0.55;tailWag=Math.sin(t*3)*0.22;earRot=0.18;breathe=1+Math.sin(t*2.6)*0.03;}
-  // --- тень под зверьком ---
-  ctx.fillStyle="rgba(30,18,8,0.22)";
-  ctx.beginPath();ctx.ellipse(0,0.13*u,0.62*u,0.06*u,0,0,Math.PI*2);ctx.fill();
-  // === ХВОСТ (за телом, длинный, слитный) ===
+  // --- мягкая тень под зверьком ---
+  ctx.fillStyle="rgba(25,15,5,0.28)";
+  ctx.beginPath();ctx.ellipse(0,0.135*u,0.58*u,0.055*u,0,0,Math.PI*2);ctx.fill();
+  // === ХВОСТ (за телом, СЛИТНЫЙ — растёт прямо из зада) ===
   ctx.save();
-  ctx.translate(-0.42*u,0.02*u-bob*0.4);
-  ctx.rotate(tailWag-0.15);
+  ctx.translate(-0.34*u,0.0*u-bob*0.3);
+  ctx.rotate(tailWag-0.12);
   drawTail2D(ctx,u,t);
   ctx.restore();
-  // === ТЕЛО (длинное, вытянутое, с грудкой и спинным окрасом + шерсть) ===
+  // === ТЕЛО (пухлое, мультяшное) + лапы ===
   ctx.save();
   ctx.translate(0,bob);
   ctx.rotate(bodyTilt);
   ctx.scale(breathe,breathe);
   drawBody2D(ctx,u,t,pose);
   drawLegs2D(ctx,u,pose,t);
-  // === ГОЛОВА (слитая с телом, покачивание) ===
+  // === ГОЛОВА (крупная, мультяшная, слитая с телом) ===
   ctx.save();
-  ctx.translate(0.34*u,-0.04*u+headBob+headDown);
+  ctx.translate(0.30*u,-0.06*u+headBob+headDown);
   ctx.rotate(headTilt);
   drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose,mouthOpen);
   ctx.restore();
   ctx.restore();
   ctx.restore();
 }
-// ХВОСТ — длинная пушистая коса, слитная с телом, тёмная кисточка на конце
+// ХВОСТ — длинная пушистая коса, СЛИТНАЯ с телом, тёмная кисточка
 function drawTail2D(ctx,u,t){
-  // основной пушистый силуэт — изогнутая капля с волнистым краем (шерсть)
   ctx.save();
-  const len=0.78*u;
-  const w0=0.16*u,w1=0.22*u; // основание уже, середина шире
-  // градиент вдоль хвоста: основание рыжее → середина тёмнее → кисточка чёрная
+  const len=0.92*u;
+  const w0=0.26*u,w1=0.30*u; // ОСНОВАНИЕ ШИРОКОЕ — слитно с телом
+  // градиент: рыжее основание → тёмная середина → чёрная кисточка
   const tg=ctx.createLinearGradient(0,0,-len,0);
-  tg.addColorStop(0,M2D.side);tg.addColorStop(0.45,M2D.back);tg.addColorStop(0.8,M2D.backDark);tg.addColorStop(1,M2D.tailTip);
+  tg.addColorStop(0,M2D.side);tg.addColorStop(0.4,M2D.back);tg.addColorStop(0.8,M2D.backDark);tg.addColorStop(1,M2D.tailTip);
   ctx.fillStyle=tg;
   ctx.beginPath();
-  // верхний волнистый край (шерсть) — несколько дуг
-  ctx.moveTo(0,-w0*0.5);
-  const segs=6;
+  ctx.moveTo(0.08*u,-w0*0.5);
+  const segs=7;
+  // верхний волнистый край (шерсть-пучки)
   for(let i=1;i<=segs;i++){
-    const x0=-len*(i-1)/segs,x1=-len*i/segs;
-    const yMid=-w0*0.5-Math.sin(i*0.9)*0.025*u - (i>segs-2?0:0.01*u*i);
-    const yMid2=-lerp(w0,w1,i/segs)*0.5*(1+0.08*Math.sin(i*1.7));
-    ctx.quadraticCurveTo(x0+ (x1-x0)*0.5,yMid,x1,yMid2);
+    const x1=-len*i/segs;
+    const yMid=-lerp(w0,w1,i/segs)*0.5*(1+0.06*Math.sin(i*1.7))-0.015*u*Math.sin(i*0.9);
+    const x0=-len*(i-1)/segs;
+    ctx.quadraticCurveTo(x0+(x1-x0)*0.5,yMid,x1,-lerp(w0,w1,i/segs)*0.5);
   }
-  // кисточка на конце — несколько зубцов
+  // кисточка-кисть на конце — 4 зубца
   const tipY=-w1*0.5;
-  ctx.lineTo(-len,tipY-0.03*u);
-  ctx.lineTo(-len*0.97,tipY-0.07*u);
-  ctx.lineTo(-len*1.02,tipY-0.02*u);
-  ctx.lineTo(-len*0.99,tipY+0.04*u);
+  ctx.lineTo(-len,tipY-0.04*u);
+  ctx.lineTo(-len*0.96,tipY-0.09*u);
+  ctx.lineTo(-len*1.03,tipY-0.02*u);
+  ctx.lineTo(-len*0.98,tipY+0.06*u);
   // нижний край обратно
   for(let i=segs;i>=1;i--){
     const x1=-len*i/segs,x0=-len*(i-1)/segs;
-    const yMid=lerp(w0,w1,i/segs)*0.5*(1+0.08*Math.cos(i*1.3));
-    ctx.quadraticCurveTo(x1+(x0-x1)*0.5,yMid+0.02*u*Math.sin(i),x0,w0*0.5*(1-0.05*(segs-i)/segs));
+    const yMid=lerp(w0,w1,i/segs)*0.5*(1+0.06*Math.cos(i*1.3))+0.015*u*Math.sin(i*0.7);
+    ctx.quadraticCurveTo(x1+(x0-x1)*0.5,yMid,x0,lerp(w0,w1,(i-1)/segs)*0.5);
   }
+  ctx.lineTo(0.08*u,-w0*0.5);
   ctx.closePath();ctx.fill();
-  // штрихи-шерсть вдоль хвоста (несколько пучков)
-  ctx.strokeStyle=M2D.fur;ctx.lineWidth=0.9*u*0.04;ctx.globalAlpha=0.5;
-  for(let i=0;i<5;i++){
-    const tx=-len*(0.2+i*0.16);
-    const ty=0;
-    ctx.beginPath();ctx.moveTo(tx,ty);
-    ctx.quadraticCurveTo(tx-0.04*u,ty-0.06*u*(i%2?1:-1),tx-0.09*u,ty-0.10*u*(i%2?1:-1));
+  // штрихи-шерсть вдоль хвоста — пушистые пучки
+  ctx.strokeStyle=M2D.fur;ctx.lineWidth=1.1;ctx.lineCap="round";ctx.globalAlpha=0.55;
+  for(let i=0;i<7;i++){
+    const tx=-len*(0.12+i*0.12);
+    ctx.beginPath();ctx.moveTo(tx,0);
+    ctx.quadraticCurveTo(tx-0.05*u,-0.07*u*(i%2?1:-1),tx-0.11*u,-0.12*u*(i%2?1:-1));
     ctx.stroke();
   }
   ctx.globalAlpha=1;
   // световой блик по верху хвоста
   const hg=ctx.createLinearGradient(0,-w1*0.5,0,0);
-  hg.addColorStop(0,"rgba(220,150,80,0.35)");hg.addColorStop(1,"rgba(220,150,80,0)");
+  hg.addColorStop(0,"rgba(230,160,90,0.4)");hg.addColorStop(1,"rgba(230,160,90,0)");
   ctx.fillStyle=hg;
-  ctx.beginPath();ctx.ellipse(-len*0.45,-w1*0.25,len*0.4,w1*0.18,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-len*0.42,-w1*0.25,len*0.42,w1*0.2,0,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
-// ТЕЛО — длинный обтекаемый силуэт куницы, многоцветный окрас + шерсть
+// ТЕЛО — пухлое мультяшное, многоцветный окрас + обильная шерсть
 function drawBody2D(ctx,u,t,pose){
-  // === основной силуэт (тёмная спина) ===
-  const bg=ctx.createLinearGradient(0,-0.18*u,0,0.16*u);
-  bg.addColorStop(0,M2D.backDark);bg.addColorStop(0.4,M2D.back);bg.addColorStop(0.7,M2D.side);bg.addColorStop(1,M2D.sideLight);
+  // === основной силуэт (тёмная спина → рыжий бок) ===
+  const bg=ctx.createLinearGradient(0,-0.20*u,0,0.18*u);
+  bg.addColorStop(0,M2D.backDark);bg.addColorStop(0.35,M2D.back);bg.addColorStop(0.7,M2D.side);bg.addColorStop(1,M2D.sideLight);
   ctx.fillStyle=bg;
   ctx.beginPath();
-  // вытянутое тело: задняя часть шире, к шее сужается
-  ctx.moveTo(-0.36*u,0.10*u);                 // низ задней части
-  ctx.quadraticCurveTo(-0.40*u,-0.10*u,-0.28*u,-0.16*u); // зад-спина
-  ctx.quadraticCurveTo(-0.10*u,-0.20*u,0.10*u,-0.16*u);  // спина ровная
-  ctx.quadraticCurveTo(0.26*u,-0.12*u,0.32*u,-0.04*u);   // к шее (сужение)
-  ctx.quadraticCurveTo(0.34*u,0.04*u,0.30*u,0.10*u);     // грудь-горло
-  ctx.quadraticCurveTo(0.10*u,0.14*u,-0.12*u,0.13*u);   // живот
-  ctx.quadraticCurveTo(-0.30*u,0.13*u,-0.36*u,0.10*u);   // низ
+  // пухлое тело: зад округлый, к шее сужение
+  ctx.moveTo(-0.34*u,0.12*u);
+  ctx.quadraticCurveTo(-0.42*u,-0.08*u,-0.30*u,-0.18*u); // зад-спина (закруглее)
+  ctx.quadraticCurveTo(-0.12*u,-0.22*u,0.08*u,-0.18*u);  // спина
+  ctx.quadraticCurveTo(0.24*u,-0.14*u,0.28*u,-0.06*u);   // к шее
+  ctx.quadraticCurveTo(0.30*u,0.02*u,0.28*u,0.10*u);    // грудь
+  ctx.quadraticCurveTo(0.10*u,0.16*u,-0.12*u,0.15*u);   // живот
+  ctx.quadraticCurveTo(-0.28*u,0.15*u,-0.34*u,0.12*u);   // низ
   ctx.closePath();ctx.fill();
-  // === брюшко — светлая кремовая зона (от горла до паха) ===
-  const belGrad=ctx.createLinearGradient(0,0.02*u,0,0.14*u);
+  // === брюшко — кремовая зона ===
+  const belGrad=ctx.createLinearGradient(0,0.03*u,0,0.16*u);
   belGrad.addColorStop(0,M2D.belly);belGrad.addColorStop(1,M2D.bellyLight);
   ctx.fillStyle=belGrad;
   ctx.beginPath();
-  ctx.moveTo(0.28*u,0.04*u);
-  ctx.quadraticCurveTo(0.16*u,0.06*u,0.0*u,0.07*u);
-  ctx.quadraticCurveTo(-0.18*u,0.07*u,-0.30*u,0.10*u);
-  ctx.quadraticCurveTo(-0.18*u,0.13*u,0.0*u,0.13*u);
-  ctx.quadraticCurveTo(0.18*u,0.13*u,0.30*u,0.10*u);
-  ctx.quadraticCurveTo(0.31*u,0.07*u,0.28*u,0.04*u);
+  ctx.moveTo(0.26*u,0.05*u);
+  ctx.quadraticCurveTo(0.14*u,0.07*u,0.0*u,0.08*u);
+  ctx.quadraticCurveTo(-0.18*u,0.08*u,-0.28*u,0.11*u);
+  ctx.quadraticCurveTo(-0.16*u,0.15*u,0.0*u,0.15*u);
+  ctx.quadraticCurveTo(0.18*u,0.15*u,0.28*u,0.12*u);
+  ctx.quadraticCurveTo(0.29*u,0.08*u,0.26*u,0.05*u);
   ctx.closePath();ctx.fill();
-  // === граница спина/брюшко — мягкая рыжая полоса перехода ===
-  ctx.fillStyle=M2D.sideLight;ctx.globalAlpha=0.55;
+  // === мягкая рыжая полоса перехода спина/брюшко ===
+  ctx.fillStyle=M2D.sideLight;ctx.globalAlpha=0.5;
   ctx.beginPath();
-  ctx.moveTo(-0.34*u,0.02*u);
-  ctx.quadraticCurveTo(-0.10*u,0.0*u,0.14*u,0.02*u);
-  ctx.quadraticCurveTo(0.26*u,0.03*u,0.30*u,0.06*u);
-  ctx.quadraticCurveTo(0.10*u,0.04*u,-0.16*u,0.05*u);
-  ctx.quadraticCurveTo(-0.30*u,0.06*u,-0.34*u,0.02*u);
+  ctx.moveTo(-0.32*u,0.03*u);
+  ctx.quadraticCurveTo(-0.10*u,0.01*u,0.14*u,0.03*u);
+  ctx.quadraticCurveTo(0.24*u,0.04*u,0.28*u,0.07*u);
+  ctx.quadraticCurveTo(0.10*u,0.05*u,-0.16*u,0.06*u);
+  ctx.quadraticCurveTo(-0.28*u,0.07*u,-0.32*u,0.03*u);
   ctx.closePath();ctx.fill();
   ctx.globalAlpha=1;
   // === световой блик по спине ===
-  const hl=ctx.createLinearGradient(0,-0.18*u,0,-0.02*u);
-  hl.addColorStop(0,"rgba(255,200,120,0.30)");hl.addColorStop(1,"rgba(255,200,120,0)");
+  const hl=ctx.createLinearGradient(0,-0.20*u,0,-0.02*u);
+  hl.addColorStop(0,"rgba(255,200,120,0.35)");hl.addColorStop(1,"rgba(255,200,120,0)");
   ctx.fillStyle=hl;
-  ctx.beginPath();ctx.ellipse(-0.02*u,-0.14*u,0.28*u,0.06*u,0,0,Math.PI*2);ctx.fill();
-  // === ШЕРСТЬ — короткие пучки-штрихи по спине и бокам ===
+  ctx.beginPath();ctx.ellipse(-0.02*u,-0.16*u,0.30*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  // === ШЕРСТЬ — обильные пучки ===
   drawFur2D(ctx,u,t);
-  // === грудка-биб (светлый воротник под горлом) ===
+  // === грудка-биб (светлый воротник) ===
   ctx.fillStyle=M2D.bellyLight;
-  ctx.beginPath();ctx.ellipse(0.28*u,0.02*u,0.06*u,0.08*u,0.3,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0.26*u,0.03*u,0.07*u,0.09*u,0.3,0,Math.PI*2);ctx.fill();
 }
-// ШЕРСТЬ — текстурные штрихи по телу (пучки ворса)
+// ШЕРСТЬ — обильные текстурные пучки по телу + краевой ворс
 function drawFur2D(ctx,u,t){
-  ctx.strokeStyle=M2D.fur;ctx.lineWidth=0.9;ctx.lineCap="round";
-  // спинные пучки (по верху тела)
-  ctx.globalAlpha=0.45;
-  for(let i=0;i<8;i++){
-    const fx=-0.30*u+i*0.075*u+Math.sin(t*0.5+i)*0.004*u;
-    const fy=-0.16*u+Math.abs(Math.sin(i*1.3))*0.01*u;
+  ctx.lineCap="round";
+  // спинные пучки (по верху тела) — гуще
+  ctx.strokeStyle=M2D.fur;ctx.lineWidth=1.0;ctx.globalAlpha=0.5;
+  for(let i=0;i<10;i++){
+    const fx=-0.28*u+i*0.062*u+Math.sin(t*0.5+i)*0.003*u;
+    const fy=-0.18*u+Math.abs(Math.sin(i*1.3))*0.012*u;
     const dir=(i%2?1:-1);
     ctx.beginPath();ctx.moveTo(fx,fy);
-    ctx.quadraticCurveTo(fx+0.01*u,fy-0.03*u,fx-0.005*u+dir*0.01*u,fy-0.045*u);
+    ctx.quadraticCurveTo(fx+0.012*u,fy-0.03*u,fx-0.004*u+dir*0.012*u,fy-0.05*u);
     ctx.stroke();
   }
   // боковые пучки (по рыжему боку)
-  ctx.strokeStyle=M2D.furLite;ctx.globalAlpha=0.4;
-  for(let i=0;i<6;i++){
-    const fx=-0.26*u+i*0.08*u;
-    const fy=-0.05*u+i*0.012*u;
+  ctx.strokeStyle=M2D.furLite;ctx.globalAlpha=0.45;
+  for(let i=0;i<7;i++){
+    const fx=-0.24*u+i*0.07*u;
+    const fy=-0.06*u+i*0.014*u;
     ctx.beginPath();ctx.moveTo(fx,fy);
-    ctx.quadraticCurveTo(fx+0.02*u,fy+0.03*u,fx+0.04*u,fy+0.05*u);
+    ctx.quadraticCurveTo(fx+0.025*u,fy+0.035*u,fx+0.05*u,fy+0.06*u);
     ctx.stroke();
   }
-  // брюшные пучки (короткие, по светлому брюшку)
-  ctx.strokeStyle="rgba(180,150,100,0.5)";
-  for(let i=0;i<5;i++){
-    const fx=-0.22*u+i*0.10*u;
-    const fy=0.08*u;
-    ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+0.01*u,fy+0.02*u);ctx.stroke();
+  // брюшные пучки (короткие)
+  ctx.strokeStyle="rgba(180,150,100,0.55)";ctx.lineWidth=0.9;
+  for(let i=0;i<6;i++){
+    const fx=-0.20*u+i*0.09*u;
+    const fy=0.09*u;
+    ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+0.012*u,fy+0.022*u);ctx.stroke();
+  }
+  // КРАЕВОЙ ВОРС — пушистые «лохматые» выступы по верху и низу тела
+  ctx.strokeStyle=M2D.back;ctx.lineWidth=1.2;ctx.globalAlpha=0.6;
+  for(let i=0;i<8;i++){
+    const fx=-0.26*u+i*0.075*u;
+    ctx.beginPath();ctx.moveTo(fx,-0.20*u);ctx.lineTo(fx+0.005*u,-0.235*u);ctx.stroke();
+  }
+  for(let i=0;i<6;i++){
+    const fx=-0.22*u+i*0.085*u;
+    ctx.beginPath();ctx.moveTo(fx,0.15*u);ctx.lineTo(fx+0.004*u,0.175*u);ctx.stroke();
   }
   ctx.globalAlpha=1;
 }
-// ЛАПЫ — короткие округлые муфты с пальцами и подушечками (не палочки)
+// ЛАПЫ — короткие муфты с тёмными носочками и подушечками
 function drawLegs2D(ctx,u,pose,t){
   let swL=0,swR=0,liftL=0,liftR=0;
   if(pose==="walking"){
     const ph=walkPhase;
     swL=Math.sin(ph)*0.04*u;swR=Math.sin(ph+Math.PI)*0.04*u;
-    liftL=Math.max(0,Math.sin(ph))*0.03*u;liftR=Math.max(0,Math.sin(ph+Math.PI))*0.03*u;
+    liftL=Math.max(0,Math.sin(ph))*0.035*u;liftR=Math.max(0,Math.sin(ph+Math.PI))*0.035*u;
   }
-  // задняя лапа (левая)
-  drawLimb2D(ctx,u,-0.22*u,0.11*u,swL,liftL);
-  // передняя лапа (правая)
-  drawLimb2D(ctx,u,0.18*u,0.10*u,swR,liftR);
+  drawLimb2D(ctx,u,-0.20*u,0.12*u,swL,liftL);
+  drawLimb2D(ctx,u,0.16*u,0.11*u,swR,liftR);
 }
-// одна лапа-муфта: тёмное колбасовидное плечо + стопа с пальцами
+// одна лапа-муфта: рыжее плечо + тёмный носочек-стопа с пальцами
 function drawLimb2D(ctx,u,x,y,sw,lift){
   ctx.save();
   ctx.translate(x+sw,y-lift);
-  // плечо/бедро — тёмная короткая муфта
-  const lg=ctx.createLinearGradient(0,-0.02*u,0,0.08*u);
-  lg.addColorStop(0,M2D.limb);lg.addColorStop(1,"#3a200e");
+  // плечо/бедро — рыжая муфта (в цвет тела)
+  const lg=ctx.createLinearGradient(0,-0.02*u,0,0.06*u);
+  lg.addColorStop(0,M2D.side);lg.addColorStop(1,M2D.back);
   ctx.fillStyle=lg;
-  ctx.beginPath();ctx.ellipse(0,0.03*u,0.05*u,0.06*u,0,0,Math.PI*2);ctx.fill();
-  // стопа — округлая подушечка
+  ctx.beginPath();ctx.ellipse(0,0.025*u,0.055*u,0.055*u,0,0,Math.PI*2);ctx.fill();
+  // тёмный носочек-стопа
   ctx.fillStyle=M2D.limb;
-  ctx.beginPath();ctx.ellipse(0,0.08*u+lift*0.5,0.06*u,0.025*u,0,0,Math.PI*2);ctx.fill();
-  // пальцы — 3 маленьких округлых выступа на стопе
+  ctx.beginPath();ctx.ellipse(0,0.075*u+lift*0.4,0.065*u,0.028*u,0,0,Math.PI*2);ctx.fill();
+  // пальцы — 3 округлых выступа
   ctx.fillStyle="#1a0c06";
   for(let i=0;i<3;i++){
-    const tx=-0.035*u+i*0.035*u;
-    ctx.beginPath();ctx.ellipse(tx,0.092*u+lift*0.5,0.014*u,0.012*u,0,0,Math.PI*2);ctx.fill();
+    const tx=-0.04*u+i*0.04*u;
+    ctx.beginPath();ctx.ellipse(tx,0.092*u+lift*0.4,0.016*u,0.014*u,0,0,Math.PI*2);ctx.fill();
   }
-  // подушечка-пятно на стопе
-  ctx.fillStyle="rgba(180,90,50,0.5)";
-  ctx.beginPath();ctx.ellipse(0,0.082*u+lift*0.5,0.025*u,0.01*u,0,0,Math.PI*2);ctx.fill();
+  // подушечки-пятки на стопе (милые розоватые)
+  ctx.fillStyle="rgba(200,120,80,0.6)";
+  ctx.beginPath();ctx.ellipse(0,0.078*u+lift*0.4,0.022*u,0.009*u,0,0,Math.PI*2);ctx.fill();
+  // коготки (тонкие, на кончике пальцев)
+  ctx.strokeStyle="#1a0c06";ctx.lineWidth=0.7;ctx.lineCap="round";
+  for(let i=0;i<3;i++){
+    const tx=-0.04*u+i*0.04*u;
+    ctx.beginPath();ctx.moveTo(tx,0.104*u+lift*0.4);ctx.lineTo(tx,0.115*u+lift*0.4);ctx.stroke();
+  }
   ctx.restore();
 }
-// ГОЛОВА — круглая, слитая с шеей, мягкая маска, большой глаз, биб
+// ГОЛОВА — крупная мультяшная, слитая с шеей, мягкая маска, большие глаза
 function drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose,mouthOpen){
   // === шея-переход (соединяет голову с телом) ===
   ctx.fillStyle=M2D.back;
   ctx.beginPath();
-  ctx.moveTo(-0.16*u,0.04*u);
-  ctx.quadraticCurveTo(-0.10*u,-0.06*u,-0.02*u,-0.08*u);
-  ctx.lineTo(-0.02*u,0.06*u);
-  ctx.quadraticCurveTo(-0.10*u,0.08*u,-0.16*u,0.04*u);
+  ctx.moveTo(-0.18*u,0.05*u);
+  ctx.quadraticCurveTo(-0.12*u,-0.05*u,-0.04*u,-0.07*u);
+  ctx.lineTo(-0.04*u,0.07*u);
+  ctx.quadraticCurveTo(-0.12*u,0.09*u,-0.18*u,0.05*u);
   ctx.closePath();ctx.fill();
-  // === голова — круглая, с лёгким вытягом к морде ===
-  const hg=ctx.createRadialGradient(-0.04*u,-0.05*u,0.02*u,0,0,0.26*u);
-  hg.addColorStop(0,M2D.sideLight);hg.addColorStop(0.6,M2D.side);hg.addColorStop(1,M2D.back);
+  // === голова — крупная, круглая, мультяшная ===
+  const hg=ctx.createRadialGradient(-0.05*u,-0.06*u,0.02*u,0,0,0.30*u);
+  hg.addColorStop(0,M2D.sideLight);hg.addColorStop(0.55,M2D.side);hg.addColorStop(1,M2D.back);
   ctx.fillStyle=hg;
   ctx.beginPath();
-  ctx.moveTo(-0.16*u,-0.02*u);
-  ctx.quadraticCurveTo(-0.18*u,-0.20*u,0.0*u,-0.20*u); // затылок-макушка
-  ctx.quadraticCurveTo(0.18*u,-0.18*u,0.22*u,-0.06*u);  // лоб
-  ctx.quadraticCurveTo(0.26*u,0.04*u,0.20*u,0.10*u);   // щека-морда
-  ctx.quadraticCurveTo(0.10*u,0.14*u,-0.06*u,0.12*u);  // челюсть
-  ctx.quadraticCurveTo(-0.18*u,0.08*u,-0.16*u,-0.02*u);
+  ctx.moveTo(-0.18*u,-0.02*u);
+  ctx.quadraticCurveTo(-0.22*u,-0.24*u,0.02*u,-0.24*u); // затылок-макушка (крупнее)
+  ctx.quadraticCurveTo(0.20*u,-0.22*u,0.24*u,-0.08*u);  // лоб
+  ctx.quadraticCurveTo(0.28*u,0.04*u,0.22*u,0.12*u);   // щека-морда
+  ctx.quadraticCurveTo(0.10*u,0.16*u,-0.06*u,0.14*u);  // челюсть
+  ctx.quadraticCurveTo(-0.20*u,0.10*u,-0.18*u,-0.02*u);
   ctx.closePath();ctx.fill();
   // === уши ===
   drawEar2D(ctx,u,-1,earRot);
   drawEar2D(ctx,u,1,earRot);
-  // === МАСКА — тёмная зона вокруг глаз, мягкая «бабочка» ===
+  // === МАСКА — мягкая «бабочка» вокруг глаз ===
   ctx.fillStyle=M2D.mask;
   ctx.beginPath();
-  ctx.moveTo(-0.10*u,-0.06*u);
-  ctx.quadraticCurveTo(-0.06*u,-0.12*u,0.04*u,-0.10*u);
-  ctx.quadraticCurveTo(0.14*u,-0.06*u,0.16*u,0.0*u);
-  ctx.quadraticCurveTo(0.14*u,0.04*u,0.04*u,0.03*u);
-  ctx.quadraticCurveTo(-0.06*u,0.0*u,-0.10*u,-0.06*u);
+  ctx.moveTo(-0.12*u,-0.07*u);
+  ctx.quadraticCurveTo(-0.08*u,-0.14*u,0.04*u,-0.12*u);
+  ctx.quadraticCurveTo(0.15*u,-0.08*u,0.18*u,0.0*u);
+  ctx.quadraticCurveTo(0.15*u,0.05*u,0.04*u,0.04*u);
+  ctx.quadraticCurveTo(-0.08*u,0.0*u,-0.12*u,-0.07*u);
   ctx.closePath();ctx.fill();
   // мягкая растушёвка края маски
   ctx.fillStyle=M2D.maskEdge;ctx.globalAlpha=0.4;
-  ctx.beginPath();ctx.ellipse(0.03*u,-0.03*u,0.14*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0.04*u,-0.04*u,0.15*u,0.075*u,0,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
-  // === морда (мордочка-выступ) — светлая ===
-  const mg=ctx.createLinearGradient(0.10*u,0,0.22*u,0.06*u);
+  // === морда-выступ (светлая) ===
+  const mg=ctx.createLinearGradient(0.10*u,0,0.24*u,0.07*u);
   mg.addColorStop(0,M2D.belly);mg.addColorStop(1,M2D.bellyLight);
   ctx.fillStyle=mg;
-  ctx.beginPath();ctx.ellipse(0.16*u,0.05*u,0.08*u,0.06*u,0,0,Math.PI*2);ctx.fill();
-  // === щёки-подушки (светлые) ===
+  ctx.beginPath();ctx.ellipse(0.17*u,0.06*u,0.09*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  // === щёки-подушки ===
   ctx.fillStyle=M2D.bellyLight;
-  ctx.beginPath();ctx.ellipse(0.10*u,0.07*u,0.04*u,0.03*u,0,0,Math.PI*2);ctx.fill();
-  // === глаза (на маске) ===
-  drawEye2D(ctx,u,0.0,eyeOpen,blink,pose,t,1);
-  drawEye2D(ctx,u,0.08*u,eyeOpen,blink,pose,t,-1);
-  // === блик на лбу (мультяшный) ===
-  ctx.fillStyle="rgba(255,220,160,0.25)";
-  ctx.beginPath();ctx.ellipse(0.02*u,-0.14*u,0.06*u,0.025*u,0,0,Math.PI*2);ctx.fill();
-  // === нос — мягкая кнопка-треугольник ===
+  ctx.beginPath();ctx.ellipse(0.10*u,0.08*u,0.045*u,0.035*u,0,0,Math.PI*2);ctx.fill();
+  // === глаза (на маске, крупнее) ===
+  drawEye2D(ctx,u,-0.01*u,eyeOpen,blink,pose,t,1);
+  drawEye2D(ctx,u,0.09*u,eyeOpen,blink,pose,t,-1);
+  // === блик на лбу ===
+  ctx.fillStyle="rgba(255,225,170,0.30)";
+  ctx.beginPath();ctx.ellipse(0.02*u,-0.16*u,0.07*u,0.03*u,0,0,Math.PI*2);ctx.fill();
+  // === нос — треугольник-кнопка ===
   ctx.fillStyle=M2D.nose;
   ctx.beginPath();
-  ctx.moveTo(0.235*u,0.02*u);
-  ctx.lineTo(0.225*u,0.045*u);
-  ctx.lineTo(0.245*u,0.045*u);
+  ctx.moveTo(0.255*u,0.02*u);
+  ctx.lineTo(0.243*u,0.05*u);
+  ctx.lineTo(0.267*u,0.05*u);
   ctx.closePath();ctx.fill();
-  // блик на носу
-  ctx.fillStyle="rgba(255,255,255,0.4)";
-  ctx.beginPath();ctx.ellipse(0.234*u,0.028*u,0.004*u,0.003*u,0,0,Math.PI*2);ctx.fill();
-  // === рот — под носом, по позе ===
-  ctx.strokeStyle=M2D.mouth;ctx.lineWidth=1.2;ctx.lineCap="round";
-  const mx=0.235*u,my=0.05*u;
+  ctx.fillStyle="rgba(255,255,255,0.45)";
+  ctx.beginPath();ctx.ellipse(0.254*u,0.030*u,0.005*u,0.004*u,0,0,Math.PI*2);ctx.fill();
+  // === рот — по позе ===
+  ctx.strokeStyle=M2D.mouth;ctx.lineWidth=1.3;ctx.lineCap="round";
+  const mx=0.255*u,my=0.055*u;
   if(pose==="eating"||pose==="drinking"){
-    // открытый рот-кружок
     ctx.fillStyle=M2D.mask;
-    ctx.beginPath();ctx.ellipse(mx,my+0.01*u,0.012*u,0.010*u+0.012*u*mouthOpen,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.moveTo(mx-0.02*u,my);ctx.quadraticCurveTo(mx,my+0.005*u,mx+0.02*u,my);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(mx,my+0.012*u,0.014*u,0.012*u+0.014*u*mouthOpen,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(mx-0.022*u,my);ctx.quadraticCurveTo(mx,my+0.006*u,mx+0.022*u,my);ctx.stroke();
   }else if(pose==="sleeping"){
-    ctx.beginPath();ctx.moveTo(mx-0.02*u,my+0.005*u);ctx.quadraticCurveTo(mx,my+0.018*u,mx+0.02*u,my+0.005*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mx-0.022*u,my+0.006*u);ctx.quadraticCurveTo(mx,my+0.020*u,mx+0.022*u,my+0.006*u);ctx.stroke();
+  }else if(pose==="petting"){
+    // довольная улыбка
+    ctx.beginPath();ctx.moveTo(mx-0.022*u,my+0.002*u);ctx.quadraticCurveTo(mx,my+0.014*u,mx+0.022*u,my+0.002*u);ctx.stroke();
   }else{
-    ctx.beginPath();ctx.moveTo(mx-0.018*u,my);ctx.quadraticCurveTo(mx,my+0.008*u,mx+0.004*u,my+0.002*u);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(mx+0.004*u,my+0.002*u);ctx.quadraticCurveTo(mx+0.012*u,my+0.008*u,mx+0.024*u,my);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mx-0.020*u,my);ctx.quadraticCurveTo(mx,my+0.009*u,mx+0.004*u,my+0.003*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mx+0.004*u,my+0.003*u);ctx.quadraticCurveTo(mx+0.013*u,my+0.009*u,mx+0.026*u,my);ctx.stroke();
   }
-  // === усы — 3+3 тонких светлых ===
-  ctx.strokeStyle="rgba(250,240,220,0.85)";ctx.lineWidth=0.7;ctx.lineCap="round";
-  const wx=0.18*u,wy=0.06*u;
+  // === усы — 3+3 ===
+  ctx.strokeStyle="rgba(250,240,220,0.85)";ctx.lineWidth=0.8;ctx.lineCap="round";
+  const wx=0.19*u,wy=0.065*u;
   for(let i=0;i<3;i++){
-    const off=i*0.006*u;
-    ctx.beginPath();ctx.moveTo(wx,wy+off);ctx.quadraticCurveTo(wx+0.03*u,wy+off-0.004*u,wx+0.05*u,wy+off-0.008*u);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(wx,wy-off);ctx.quadraticCurveTo(wx+0.03*u,wy-off+0.004*u,wx+0.05*u,wy-off+0.010*u);ctx.stroke();
+    const off=i*0.007*u;
+    ctx.beginPath();ctx.moveTo(wx,wy+off);ctx.quadraticCurveTo(wx+0.032*u,wy+off-0.005*u,wx+0.055*u,wy+off-0.010*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(wx,wy-off);ctx.quadraticCurveTo(wx+0.032*u,wy-off+0.005*u,wx+0.055*u,wy-off+0.012*u);ctx.stroke();
   }
-  // === «Z» при сне — крупно, над головой, плавающий ===
+  // === «Z» при сне ===
   if(pose==="sleeping"){
     ctx.fillStyle="rgba(255,255,255,0.92)";ctx.textAlign="center";ctx.textBaseline="middle";
     const ph=Math.sin(t*1.5)*0.015*u;
-    ctx.font=Math.round(0.13*u)+"px sans-serif";ctx.fillText("z",0.20*u+ph,-0.16*u);
-    ctx.font=Math.round(0.20*u)+"px sans-serif";ctx.fillText("Z",0.27*u+ph*1.4,-0.28*u);
+    ctx.font=Math.round(0.14*u)+"px sans-serif";ctx.fillText("z",0.22*u+ph,-0.18*u);
+    ctx.font=Math.round(0.22*u)+"px sans-serif";ctx.fillText("Z",0.30*u+ph*1.4,-0.32*u);
   }
 }
-// УХО — округлый треугольник с розовой внутри
+// УХО — округлый треугольник с розовым внутри
 function drawEar2D(ctx,u,side,rot){
   ctx.save();
-  ctx.translate(0.0*u,-0.18*u);
-  ctx.rotate(side*0.25+rot*side);
-  // наружное ухо
-  const eg=ctx.createLinearGradient(0,-0.06*u,0,0.02*u);
+  ctx.translate(0.0*u,-0.20*u);
+  ctx.rotate(side*0.28+rot*side);
+  const eg=ctx.createLinearGradient(0,-0.07*u,0,0.02*u);
   eg.addColorStop(0,M2D.ear);eg.addColorStop(1,M2D.back);
   ctx.fillStyle=eg;
   ctx.beginPath();
-  ctx.moveTo(-0.02*u,0.02*u);
-  ctx.quadraticCurveTo(-0.03*u,-0.06*u,0.02*u,-0.08*u);
-  ctx.quadraticCurveTo(0.06*u,-0.06*u,0.05*u,0.02*u);
+  ctx.moveTo(-0.025*u,0.025*u);
+  ctx.quadraticCurveTo(-0.035*u,-0.07*u,0.02*u,-0.09*u);
+  ctx.quadraticCurveTo(0.07*u,-0.07*u,0.055*u,0.025*u);
   ctx.closePath();ctx.fill();
   // внутреннее ухо — розовое
   ctx.fillStyle=M2D.earIn;
   ctx.beginPath();
-  ctx.moveTo(0.0*u,0.0*u);
-  ctx.quadraticCurveTo(0.0*u,-0.05*u,0.03*u,-0.055*u);
-  ctx.quadraticCurveTo(0.042*u,-0.03*u,0.038*u,0.0*u);
+  ctx.moveTo(0.0*u,0.005*u);
+  ctx.quadraticCurveTo(0.0*u,-0.055*u,0.03*u,-0.062*u);
+  ctx.quadraticCurveTo(0.046*u,-0.032*u,0.042*u,0.005*u);
   ctx.closePath();ctx.fill();
   ctx.restore();
 }
-// ГЛАЗ — большой мультяшный, с белком, радужкой, зрачком, бликом
+// ГЛАЗ — крупный мультяшный
 function drawEye2D(ctx,u,x,open,blink,pose,t,side){
   if(pose==="sleeping"){
     ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.8;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(x-0.022*u,0.0);ctx.quadraticCurveTo(x,0.014*u,x+0.022*u,0.0);ctx.stroke();
-    // реснички
+    ctx.beginPath();ctx.moveTo(x-0.024*u,0.0);ctx.quadraticCurveTo(x,0.016*u,x+0.024*u,0.0);ctx.stroke();
     ctx.lineWidth=0.8;
-    ctx.beginPath();ctx.moveTo(x-0.018*u,0.004*u);ctx.lineTo(x-0.020*u,0.012*u);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(x+0.018*u,0.004*u);ctx.lineTo(x+0.020*u,0.012*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-0.020*u,0.005*u);ctx.lineTo(x-0.022*u,0.014*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+0.020*u,0.005*u);ctx.lineTo(x+0.022*u,0.014*u);ctx.stroke();
     return;
   }
   const o=open*(1-blink);
   if(o<0.18){
     ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.8;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(x-0.022*u,0.0);ctx.lineTo(x+0.022*u,0.0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-0.024*u,0.0);ctx.lineTo(x+0.024*u,0.0);ctx.stroke();
     return;
   }
-  // белок
+  // белок (крупнее)
   ctx.fillStyle=M2D.eyeWhite;
-  ctx.beginPath();ctx.ellipse(x,-0.005*u,0.026*u,0.030*u*o,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(x,-0.006*u,0.028*u,0.032*u*o,0,0,Math.PI*2);ctx.fill();
   // радужка
   ctx.fillStyle=M2D.iris;
-  ctx.beginPath();ctx.ellipse(x+0.004*u,-0.005*u,0.020*u,0.026*u*o,0,0,Math.PI*2);ctx.fill();
-  // зрачок (вертикально-овальный)
+  ctx.beginPath();ctx.ellipse(x+0.004*u,-0.006*u,0.022*u,0.028*u*o,0,0,Math.PI*2);ctx.fill();
+  // зрачок
   ctx.fillStyle=M2D.pupil;
-  ctx.beginPath();ctx.ellipse(x+0.006*u,-0.005*u,0.010*u,0.022*u*o,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(x+0.006*u,-0.006*u,0.011*u,0.024*u*o,0,0,Math.PI*2);ctx.fill();
   // главный блик
   ctx.fillStyle=M2D.shine;
-  ctx.beginPath();ctx.arc(x+0.012*u,-0.014*u,0.006*u,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(x+0.013*u,-0.016*u,0.007*u,0,Math.PI*2);ctx.fill();
   // вторичный блик
   ctx.fillStyle="rgba(255,255,255,0.6)";
-  ctx.beginPath();ctx.arc(x-0.003*u,0.006*u,0.0025*u,0,0,Math.PI*2);ctx.fill();
-  // верхнее веко (тёмная линия по верху глаза)
-  ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.2;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(x-0.024*u,-0.024*u*o);ctx.quadraticCurveTo(x,-0.032*u*o,x+0.024*u,-0.024*u*o);ctx.stroke();
+  ctx.beginPath();ctx.arc(x-0.004*u,0.007*u,0.003*u,0,Math.PI*2);ctx.fill();
+  // верхнее веко
+  ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.3;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x-0.026*u,-0.026*u*o);ctx.quadraticCurveTo(x,-0.034*u*o,x+0.026*u,-0.026*u*o);ctx.stroke();
 }
 function lerp(a,b,t){return a+(b-a)*t;}
 function animate(){
@@ -1885,15 +2053,27 @@ function petTap(){
   doAction("pet");
 }
 
+// тёплые случайные фразы для каждого действия (душевно, не «+5 сытость»)
+const WARM_MSG={
+  feed:["С удовольствием умял кашку 🥣","Вкусно-то как!","Спасибо, мне как раз хотелось","Урчит в животике — спасибо","Скушал всё до крошки","Это была вкусная еда"],
+  drink:["Лакал водичку с наслаждением 💧","Жажду как рукой сняло","Хлюп-хлюп — спасибо","Свежая вода, как раз то что нужно","Напился вдоволь"],
+  play:["Йу-хуу! Весело!","Прыг-скок, радость-то какая","Поиграли от души","Хвостик так и мелькает","Скуки ни капли"],
+  sleep:["Свернулся клубочком, сопит","Сладких снов, малыш","Тихонько посапывает","Спит, носиком подёргивает","Уснул, свернувшись в клубочек"],
+  bath:["Бульк — умылся","Водичка тёплая, приятно","Чистенький теперь","Фыркнул, но потерпел","Свежий и пушистый"],
+  pet:["Мур-р-р, приятно-то","Прижался к руке","Жмурится от удовольствия","Глазки щурит, доволен","Трётся о ладонь","Тёплое мурлыканье"],
+  heal:["Лечится, бедняжка","Терпит, молодец","Скоро поправится","Лапку не дёргает, лечится","Тихонько выздоравливает"],
+  explore:["Заворожённо смотрит по сторонам","Вышел поглядеть мир","Нюхает воздух — что за запах?","Любопытно заглядывает под куст","Тихонько крадётся вперёд"]
+};
+function warmMsg(act){const a=WARM_MSG[act]||["..."];return a[Math.floor(Math.random()*a.length)];}
 const ACTIONS={
-  feed:{ic:"bowl",name:"Покормить",cd:1200,apply:s=>{s.hunger=clamp(s.hunger+24);s.clean=clamp(s.clean-3);s.fedToday++;s.fedTotal++;},msg:"Ням!"},
-  drink:{ic:"drop",name:"Напоить",cd:1200,apply:s=>{s.thirst=clamp(s.thirst+26);s.drinkedToday++;},msg:"Хлюп"},
-  play:{ic:"ball",name:"Играть",cd:2500,apply:s=>{s.joy=clamp(s.joy+30);s.energy=clamp(s.energy-8);s.hunger=clamp(s.hunger-4);s.social=clamp(s.social+14);s.playedToday++;s.playTotal++;},msg:"Йу-хуу!"},
-  sleep:{ic:"moon",name:"Уложить",cd:3000,apply:s=>{s.energy=clamp(s.energy+34);s.health=clamp(s.health+4);},msg:"Zzz..."},
-  bath:{ic:"bubble",name:"Умыть",cd:3000,apply:s=>{s.clean=clamp(s.clean+38);s.joy=clamp(s.joy-3);s.bathedToday++;},msg:"Бульк"},
-  pet:{ic:"hand",name:"Погладить",cd:800,apply:s=>{s.social=clamp(s.social+22);s.joy=clamp(s.joy+10);s.petToday++;s.petTotal++;},msg:"Мур"},
-  heal:{ic:"pill",name:"Лечить",cd:2000,apply:s=>{},msg:"Лечусь"},
-  explore:{ic:"search",name:"Искать",cd:4000,apply:s=>{},msg:"Ищу"}
+  feed:{ic:"bowl",name:"Покормить",cd:1200,apply:s=>{s.hunger=clamp(s.hunger+24);s.clean=clamp(s.clean-3);s.fedToday++;s.fedTotal++;},msgFn:()=>warmMsg("feed")},
+  drink:{ic:"drop",name:"Напоить",cd:1200,apply:s=>{s.thirst=clamp(s.thirst+26);s.drinkedToday++;},msgFn:()=>warmMsg("drink")},
+  play:{ic:"ball",name:"Играть",cd:2500,apply:s=>{s.joy=clamp(s.joy+30);s.energy=clamp(s.energy-8);s.hunger=clamp(s.hunger-4);s.social=clamp(s.social+14);s.playedToday++;s.playTotal++;},msgFn:()=>warmMsg("play")},
+  sleep:{ic:"moon",name:"Уложить",cd:3000,apply:s=>{s.energy=clamp(s.energy+34);s.health=clamp(s.health+4);},msgFn:()=>warmMsg("sleep")},
+  bath:{ic:"bubble",name:"Умыть",cd:3000,apply:s=>{s.clean=clamp(s.clean+38);s.joy=clamp(s.joy-3);s.bathedToday++;},msgFn:()=>warmMsg("bath")},
+  pet:{ic:"hand",name:"Погладить",cd:800,apply:s=>{s.social=clamp(s.social+22);s.joy=clamp(s.joy+10);s.petToday++;s.petTotal++;},msgFn:()=>warmMsg("pet")},
+  heal:{ic:"pill",name:"Лечить",cd:2000,apply:s=>{},msgFn:()=>warmMsg("heal")},
+  explore:{ic:"search",name:"Искать",cd:4000,apply:s=>{},msgFn:()=>warmMsg("explore")}
 };
 function doAction(id){
   const p=cur();if(!p.alive)return;const a=ACTIONS[id];if(!a)return;const now=Date.now();
@@ -1908,9 +2088,10 @@ function doAction(id){
   // частицы по действию
   const fxMap={feed:"crumb",drink:"splash",bath:"dust",sleep:"z",play:"paw",pet:"paw",heal:"dust"};
   if(fxMap[id])spawnFx(fxMap[id]);
-  bubble(a.msg);
+  bubble(a.msgFn?a.msgFn():(a.msg||"..."));
   if(id==="heal"&&p.ail){healHitsLeft--;if(healHitsLeft<=0){const an=AILMENTS[p.ail].name;p.ail=null;healHitsLeft=0;p.health=clamp(p.health+12);p.healedToday++;log("Вылечено: "+an,"evt");showEvent('<span class="em">'+SVG.spark+'</span><b>Выздоровление</b>Питомец снова здоров.');game.achievements.heal=true;}}
   if(id==="pet"&&p.petTotal===1){document.getElementById("tip").classList.add("hide");}
+  checkDailyTasks();
   render();save(false);
 }
 function explore(){
@@ -1975,6 +2156,11 @@ function render(){
   renderGoal(p);renderVitals(p);renderBigButton(p);renderMiniRing(p);renderLocBar(p);renderPetTabs();renderStats(p);
   // награды badge
   const got=Object.keys(game.achievements).length;const rb=document.getElementById("rewBadge");if(got>0){rb.style.display="flex";rb.textContent=got;}
+  // streak-индикатор
+  const st=document.getElementById("streak");
+  if(game.streak&&game.streak>0){st.style.display="flex";document.getElementById("streakNum").textContent=game.streak;}else st.style.display="none";
+  // badge дневника (кол-во записей)
+  const dn=(game.diary||[]).length;const db=document.getElementById("diaryBadge");if(dn>0){db.style.display="flex";db.textContent=dn;}else db.style.display="none";
   applyEnvironment();
 }
 function renderMoodOrb(p){
@@ -2046,7 +2232,7 @@ function onDeath(idx){const p=game.pets[idx];document.getElementById("ripMsg").t
 function save(notify){try{localStorage.setItem(SAVE_KEY,JSON.stringify(game));if(notify)bubble("Сохранено");}catch(e){}}
 function load(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function startGame(){
-  document.getElementById("intro").classList.remove("show");
+  // заставка убрана — игра стартует сразу
   // миграция из v7
   ["pet_v7","marten_life_v2","marten_life_v1"].forEach(k=>{const o=localStorage.getItem(k);if(o&&!localStorage.getItem(SAVE_KEY)){localStorage.setItem(SAVE_KEY,JSON.stringify(migrate(JSON.parse(o)))||"{}");localStorage.removeItem(k);}});
   const saved=migrate(load());
@@ -2062,17 +2248,18 @@ function renderKindPreviews(){
   const kinds=[["marten","#9a6a3a"],["cat","#c87838"],["fox","#c85820"],["hare","#b8a890"],["hedge","#6a5038"]];
   for(const [k,col] of kinds){const el=document.getElementById("prev"+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.innerHTML='<div style="width:60px;height:60px;color:'+col+';opacity:.9">'+(SVG[k]||SVG.paw)+'</div>';}
 }
-function newGame(){document.getElementById("rip").classList.remove("show");document.getElementById("intro").classList.remove("show");game=defaultGame();clearInterval(tickTimer);tickTimer=setInterval(tick,1000);render();log("Новый питомец появился");save(false);}
+function newGame(){document.getElementById("rip").classList.remove("show");game=defaultGame();clearInterval(tickTimer);tickTimer=setInterval(tick,1000);render();log("Новый питомец появился");save(false);}
 function hardReset(){if(!confirm("Начать заново? Весь прогресс будет потерян."))return;localStorage.removeItem(SAVE_KEY);newGame();}
 
 function setupPWA(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}
 function applyMode(){const m=new URLSearchParams(location.search).get("mode");if(m==="widget")document.body.classList.add("widget");else if(m==="overlay")document.body.classList.add("overlay");}
 
-document.getElementById("intro").classList.add("show");
+// запуск без заставки: игра начинается сразу
 renderKindPreviews();
 applyMode();
 if(typeof THREE!=="undefined")init3D();
 setupPWA();
+startGame();
 // мобильная защита: убираем системные меню и зум двойным тапом (iOS Safari / Android Chrome)
 (function(){
   document.addEventListener("contextmenu",e=>{e.preventDefault();return false;},{passive:false});
