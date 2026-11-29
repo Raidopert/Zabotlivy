@@ -79,6 +79,10 @@
   /* сцена */
   #scene3d{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(180deg,#7ea8b0 0%,#b8c8b0 38%,#6a8a4a 72%,#4a5a32 100%)}
   #c3d{display:block;width:100%;height:100%;touch-action:none}
+  #c2d{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;z-index:2;pointer-events:none}
+  #c2d.hide{display:none}
+  #c3d.hide{display:none}
+  #viewToggle.active{background:var(--amber-2);color:#fff;border-color:var(--amber-2)}
   .ui-overlay{position:absolute;inset:0;pointer-events:none;z-index:6}
   /* пузырь-просьба */
   .bubble{position:absolute;left:50%;top:10%;transform:translateX(-50%) translateY(-6px);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:var(--shadow-soft);opacity:0;transition:opacity .25s ease,transform .25s ease;max-width:80vw;display:flex;align-items:center;gap:6px}
@@ -256,6 +260,7 @@
 
   <div id="scene3d">
     <canvas id="c3d"></canvas>
+    <canvas id="c2d" class="hide"></canvas>
     <div class="ui-overlay">
       <div class="mood-orb" id="moodOrb"></div>
       <div class="goal" id="goal"><span id="goalIc"></span><span id="goalText">Покорми питомца</span><span class="prog" id="goalProg"></span></div>
@@ -264,6 +269,7 @@
       <div class="top-btns">
         <button class="icon-btn" id="rewBtn" title="Награды"><span id="rewIc"></span><span class="badge" id="rewBadge" style="display:none">0</span></button>
         <button class="icon-btn" id="saveBtn" title="Сохранить"><span id="saveIc"></span></button>
+        <button class="icon-btn" id="viewToggle" title="Переключить 2D/3D"><span id="viewIc"></span></button>
       </div>
       <div class="loc-bar" id="locBar"></div>
       <div class="tip" id="tip">Тапни по зверьку — он отзовётся</div>
@@ -345,7 +351,8 @@ const SVG={
   marten:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-4 5-4 7-1 2-3 5-3 7 1 1 3-1 6-3 7l-1 3-1-2c-2 1-4 1-6 0l-1 2-1-3c-2-1-3-4-1-7z"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg>',
   fox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l2-3 3 2M20 8l-2-3-3 2"/><path d="M5 10c1 5 4 8 7 8s6-3 7-8c-2 1-4 1-7 1s-5 0-7-1z"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/><path d="M11 16l1 1 1-1"/></svg>',
   hare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6c0-2 1-3 2-3s1 1 1 3M14 5c0-2 1-3 2-3s1 1 1 3"/><path d="M6 11c0-3 3-5 6-5s6 2 6 5c0 4-3 7-6 7s-6-3-6-7z"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg>',
-  hedge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c0-5 4-8 9-8s9 3 9 6c0 2-2 3-4 3M3 14c0 1 1 2 3 2h13c2 0 4-1 4-3"/><path d="M6 11l1-2M9 10l1-2M12 9l1-2M15 10l1-2"/><circle cx="18" cy="14" r="1"/></svg>'
+  hedge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c0-5 4-8 9-8s9 3 9 6c0 2-2 3-4 3M3 14c0 1 1 2 3 2h13c2 0 4-1 4-3"/><path d="M6 11l1-2M9 10l1-2M12 9l1-2M15 10l1-2"/><circle cx="18" cy="14" r="1"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>'
 };
 
 // заголовок
@@ -354,6 +361,8 @@ document.getElementById("rewIc").innerHTML=SVG.trophy;
 document.getElementById("saveIc").innerHTML=SVG.save;
 document.getElementById("saveBtn").onclick=()=>save(true);
 document.getElementById("rewBtn").onclick=showRewards;
+document.getElementById("viewIc").innerHTML=SVG.layers;
+document.getElementById("viewToggle").onclick=toggleView;
 
 const STAT_DEFS=[
   {k:"hunger",label:"Сытость",ic:"apple",color:"#c4823a"},
@@ -581,6 +590,7 @@ const POIS=[
 ];
 // кости/позы зверя
 let petPose="idle",prevPose="idle",poseBlend=1;       // поза FSM-анимации
+let petPoseT=0;                                        // таймер позы действия (2D)
 let petPos={x:0,z:0.78},petFacing=0,petTargetFacing=0; // позиция на платформе + поворот
 let petTarget={x:0,z:0.78,reason:"home"};             // куда идёт
 let petSpeed=0,walkPhase=0,actionLock=0;               // скорость, фаза шага, таймер действия на месте
@@ -735,13 +745,16 @@ function updateAmbient(dt){
 }
 function updateCamera(){const r=Math.max(1.5,camDist);const cx=petPos?petPos.x*0.4:0,cz=petPos?petPos.z*0.4:0;camera.position.set(cx+Math.sin(camAngleY)*Math.cos(camAngleX)*r,Math.sin(camAngleX)*r+0.5,cz+Math.cos(camAngleY)*Math.cos(camAngleX)*r);camera.lookAt(cx,0.55,cz);}
 function onResize(){
-  const c=document.getElementById("c3d");
-  const w=c.clientWidth,h=c.clientHeight;
-  // защита: если canvas ещё не от layout'ился (iframe/preview), пропускаем —
+  const sc=document.getElementById("scene3d");
+  const w=sc.clientWidth,h=sc.clientHeight;
+  // защита: если контейнер ещё не от layout'ился (iframe/preview), пропускаем —
   // ResizeObserver/таймер вызовет onResize снова, когда размер появится
   if(!w||!h)return;
-  renderer.setSize(w,h,false);
+  if(renderer)renderer.setSize(w,h,false);
   if(camera){camera.aspect=w/h;camera.updateProjectionMatrix();}
+  // 2D-canvas: ресайзим под тот же размер, с DPR
+  const c2=document.getElementById("c2d");
+  if(c2){const dpr=Math.min(window.devicePixelRatio||1,2);c2.width=w*dpr;c2.height=h*dpr;c2.style.width=w+"px";c2.style.height=h+"px";const ctx=c2.getContext("2d");if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);c2dW=w;c2dH=h;}
 }
 function ensureCanvasSize(){
   const c=document.getElementById("c3d");
@@ -1153,6 +1166,8 @@ function chooseTarget(p){
 }
 function updateAI(dt){
   if(!game||!cur()||!cur().alive)return;
+  // блокировка позы действия (2D: petting/eating/...) — пока таймер не выйдет
+  if(petPoseT>0){petPoseT+=dt;if(petPoseT>1.2){petPoseT=0;petPose="_recheck";}return;}
   const p=cur();
   // дошли до цели → действие на месте N сек, потом новая цель
   const dx=petTarget.x-petPos.x,dz=petTarget.z-petPos.z;
@@ -1217,6 +1232,7 @@ function applyPose(pt,t,dt){
   if(pt==="sleeping"){bodyY=-0.06;bodyRotZ=-0.35;bodyRotX=0.15;headDY=-0.12;headRotZ=0.25;tailRotY=Math.sin(t*0.4)*0.05;tailRotZ=0.3;tailRotX=-0.4;tailBaseY-=0.1;earDz=0.5;lidScale=0.08;bodyScale=1+Math.sin(t*0.8)*0.04;}
   else if(pt==="sick"){bodyY=-0.04;bodyRotZ=-0.12;headDY=-0.06;headRotZ=0.18;tailRotY=Math.sin(t*0.5)*0.1;earDz=0.4;bodyScale=1+Math.sin(t*30)*0.005;}
   else if(pt==="eating"||pt==="drinking"){headDY=-0.10;headRotX=0.35;headRotZ=Math.sin(t*8)*0.05;tailRotY=Math.sin(t*1.2)*0.2;bodyScale=1+Math.sin(t*8)*0.01;}
+  else if(pt==="petting"){headDY=Math.sin(t*1.5)*0.02;headRotZ=Math.sin(t*1.2)*0.06;tailRotY=Math.sin(t*3)*0.25;bodyScale=1+Math.sin(t*2.5)*0.015;earDz=0.15;}
   else if(pt==="walking"){
     // походка: 4 лапы противофазно, body bob, head bob
     const ph=walkPhase;
@@ -1253,6 +1269,276 @@ function applyPose(pt,t,dt){
   if(P.earL){P.earL.rotation.x=P.earL.userData.baseX+earDz*0.4;P.earR.rotation.x=P.earR.userData.baseX+earDz*0.4;}
   // веки
   P.eyeL.userData.lid.scale.y=lidScale;P.eyeR.userData.lid.scale.y=lidScale;
+}
+// ====== 2D-режим: красивая мультяшная куница на canvas #c2d ======
+let viewMode="3d",c2dW=0,c2dH=0;
+function toggleView(){
+  viewMode=(viewMode==="3d")?"2d":"3d";
+  const c3=document.getElementById("c3d"),c2=document.getElementById("c2d"),btn=document.getElementById("viewToggle");
+  if(viewMode==="2d"){c3.classList.add("hide");c2.classList.remove("hide");btn.classList.add("active");onResize();}
+  else{c3.classList.remove("hide");c2.classList.add("hide");btn.classList.remove("active");}
+  if(game)log(viewMode==="2d"?"Мультяшный вид":"Объёмный вид");
+}
+// фон 2D-сцены по времени суток (как в 3D, но мягче, мультяшно)
+function draw2DBackground(ctx,w,h,t){
+  // время суток 0..1 (синхрон с isNightReal/фазой неба)
+  const ph=dayPhase();
+  // небо — мягкий градиент
+  let topC,botC,sun;
+  if(ph<0.25){topC="#f5c8a0";botC="#e89878";sun="#ffe2a0";}        // рассвет
+  else if(ph<0.55){topC="#bfe0e8";botC="#a8c8a0";sun="#fff4c0";}   // день
+  else if(ph<0.78){topC="#f0b890";botC="#c87858";sun="#ffcaa0";}   // закат
+  else{topC="#2a3a5a";botC="#4a5a4a";sun="#e8e0c0";}              // ночь
+  const g=ctx.createLinearGradient(0,0,0,h*0.7);
+  g.addColorStop(0,topC);g.addColorStop(1,botC);
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h*0.7);
+  // солнце/луна — мягкий круг
+  const sx=w*0.78,sy=h*0.18;
+  ctx.fillStyle=sun;ctx.globalAlpha=0.9;
+  ctx.beginPath();ctx.arc(sx,sy,Math.min(w,h)*0.05,0,Math.PI*2);ctx.fill();
+  // ночью — кратер-блик
+  if(ph>=0.78){ctx.globalAlpha=0.4;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(sx-4,sy-3,3,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  // дальние холмы — 2 мягких слоя
+  ctx.fillStyle=ph>=0.78?"#3a4a4a":"#9ab890";
+  ctx.beginPath();ctx.moveTo(0,h*0.55);
+  for(let x=0;x<=w;x+=20){ctx.lineTo(x,h*0.55-Math.sin(x*0.01)*h*0.04);}
+  ctx.lineTo(w,h*0.7);ctx.lineTo(0,h*0.7);ctx.fill();
+  ctx.fillStyle=ph>=0.78?"#2a3a3a":"#7aa070";
+  ctx.beginPath();ctx.moveTo(0,h*0.62);
+  for(let x=0;x<=w;x+=20){ctx.lineTo(x,h*0.62-Math.sin(x*0.015+1)*h*0.05);}
+  ctx.lineTo(w,h*0.7);ctx.lineTo(0,h*0.7);ctx.fill();
+  // земля-трава
+  const gg=ctx.createLinearGradient(0,h*0.7,0,h);
+  gg.addColorStop(0,ph>=0.78?"#3a4a32":"#6a8a4a");gg.addColorStop(1,ph>=0.78?"#2a3a22":"#4a5a32");
+  ctx.fillStyle=gg;ctx.fillRect(0,h*0.7,w,h*0.3);
+  // мелкие травинки
+  ctx.strokeStyle=ph>=0.78?"#4a5a3a":"#7aa050";ctx.lineWidth=1.5;
+  for(let i=0;i<w;i+=14){const tx=i+(i%2?3:-3);const sw=Math.sin(t*1.5+i)*2;ctx.beginPath();ctx.moveTo(tx,h*0.72);ctx.lineTo(tx+sw,h*0.72-8);ctx.stroke();}
+}
+// фаза дня 0..1 (упрощённо, по реальному часу)
+function dayPhase(){
+  const d=new Date();const h=d.getHours()+d.getMinutes()/60;
+  return (h/24);
+}
+// мини-сердечки 2D (при поглаживании)
+let hearts2D=[];
+function spawnHearts2D(n){for(let i=0;i<(n||3);i++)hearts2D.push({x:0.5+(Math.random()-0.5)*0.1,y:0.42+Math.random()*0.05,vy:0.008+Math.random()*0.006,life:1,sz:0.02+Math.random()*0.01});}
+function updateHearts2D(dt){for(let i=hearts2D.length-1;i>=0;i--){const h=hearts2D[i];h.y-=h.vy;h.life-=dt*0.8;if(h.life<=0)hearts2D.splice(i,1);}}
+function drawHearts2D(ctx,w,h){
+  ctx.fillStyle="#d06a8a";
+  for(const ht of hearts2D){
+    ctx.globalAlpha=Math.max(0,ht.life);
+    const cx=ht.x*w,cy=ht.y*h,s=ht.sz*Math.min(w,h);
+    ctx.beginPath();
+    ctx.arc(cx-s*0.3,cy-s*0.2,s*0.35,0,Math.PI*2);
+    ctx.arc(cx+s*0.3,cy-s*0.2,s*0.35,0,Math.PI*2);
+    ctx.moveTo(cx-s*0.6,cy);ctx.lineTo(cx,cy+s*0.7);ctx.lineTo(cx+s*0.6,cy);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+// главный цикл 2D-рисования
+function draw2D(t){
+  const cv=document.getElementById("c2d");if(!cv)return;const ctx=cv.getContext("2d");if(!ctx)return;
+  const w=c2dW,h=c2dH;if(!w||!h)return;
+  ctx.clearRect(0,0,w,h);
+  draw2DBackground(ctx,w,h,t);
+  // зверёк в центре-низу; размер привязан к мин. стороне
+  const u=Math.min(w,h)*0.22; // единица масштаба (тело ≈ 0.32*u ≈ 40-60px)
+  const cx=w*0.5,cy=h*0.62;
+  if(petParts&&game&&cur())drawMarten2D(ctx,cx,cy,u,petPose,t);
+  drawHearts2D(ctx,w,h);
+  // ночь — звёзды
+  if(dayPhase()>=0.78){
+    ctx.fillStyle="#fff";ctx.globalAlpha=0.6;
+    for(let i=0;i<20;i++){const sx=(i*97%w),sy=(i*53%(h*0.4));const tw=0.5+Math.sin(t*2+i)*0.5;ctx.globalAlpha=0.3+tw*0.3;ctx.beginPath();ctx.arc(sx,sy,1.2,0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;
+  }
+}
+// ====== Рисование мультяшной куницы (вид сбоку-3/4) ======
+// палитра совпадает с 3D-моделью
+function drawMarten2D(ctx,cx,cy,u,pose,t){
+  const stage=game?currentStageOf(cur()):{props:{head:1}};
+  const sc=stage.scale||1;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(sc,sc);
+  // лёгкий «дыхательный» масштаб и покачивание по позе
+  let breathe=1+Math.sin(t*1.8)*0.015;
+  let bob=0,headBob=Math.sin(t*0.8)*0.04*u,bodyTilt=0;
+  let tailWag=Math.sin(t*1.0)*0.18;
+  let earRot=0,eyeOpen=1,blink=0;
+  // моргание (синхрон с 3D: blinkT/nextBlink)
+  if(pose!=="sleeping"&&pose!=="sick"){
+    const bt=blinkT-nextBlink;
+    if(bt>=0&&bt<0.14)blink=Math.sin(bt/0.14*Math.PI);
+  }
+  if(pose==="sleeping")eyeOpen=0.06;
+  else if(pose==="sick")eyeOpen=0.4;
+  // позы
+  if(pose==="walking"){
+    const ph=walkPhase;
+    bob=Math.abs(Math.sin(ph))*0.06*u;tailWag=Math.sin(ph*0.5)*0.22;
+    headBob=Math.sin(ph*2)*0.03*u;
+  }else if(pose==="sleeping"){
+    bob=0.05*u;bodyTilt=-0.18;tailWag=Math.sin(t*0.4)*0.06;earRot=0.4;
+  }else if(pose==="eating"||pose==="drinking"){
+    headBob=-0.08*u+Math.sin(t*8)*0.02*u;tailWag=Math.sin(t*1.2)*0.18;
+  }else if(pose==="sick"){
+    bob=Math.sin(t*30)*0.008*u;tailWag=Math.sin(t*0.5)*0.1;earRot=0.3;
+  }else if(pose==="petting"){
+    eyeOpen=0.5;tailWag=Math.sin(t*3)*0.25;earRot=0.15;breathe=1+Math.sin(t*2.5)*0.03;
+  }
+  // тень под зверьком
+  ctx.fillStyle="rgba(40,30,20,0.18)";
+  ctx.beginPath();ctx.ellipse(0,0.10*u,0.55*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  // === ХВОСТ (рисуем за телом) ===
+  ctx.save();
+  ctx.translate(-0.55*u,0.02*u-bob*0.3);
+  ctx.rotate(tailWag);
+  drawTail2D(ctx,u,t);
+  ctx.restore();
+  // === ТЕЛО ===
+  ctx.save();
+  ctx.translate(0,bob);
+  ctx.rotate(bodyTilt);
+  ctx.scale(breathe,breathe);
+  // силуэт тела — вытянутая капля, рыжая
+  const bodyGrad=ctx.createLinearGradient(0,-0.25*u,0,0.2*u);
+  bodyGrad.addColorStop(0,"#7a3e18");bodyGrad.addColorStop(0.5,"#a85a28");bodyGrad.addColorStop(1,"#8a4a20");
+  ctx.fillStyle=bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(-0.05*u,-0.05*u,0.32*u,0.2*u,0,0,Math.PI*2);
+  ctx.fill();
+  // спина — тёмная полоса
+  ctx.fillStyle="rgba(40,20,8,0.25)";
+  ctx.beginPath();ctx.ellipse(-0.05*u,-0.14*u,0.28*u,0.08*u,0,0,Math.PI*2);ctx.fill();
+  // грудка — кремовая
+  ctx.fillStyle="#f0d8a8";
+  ctx.beginPath();ctx.ellipse(0.12*u,0.0*u,0.16*u,0.15*u,0,0,Math.PI*2);ctx.fill();
+  // лапы (две видимые) — с лёгкой анимацией шага
+  drawLegs2D(ctx,u,pose,t);
+  // === ГОЛОВА (на отдельной группе, с покачиванием) ===
+  ctx.save();
+  ctx.translate(0.30*u,-0.06*u+headBob);
+  drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose);
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}
+// хвост — плавная изогнутая капля с тёмным кончиком
+function drawTail2D(ctx,u,t){
+  ctx.save();
+  ctx.rotate(-0.3);
+  // основная тесьма
+  const tg=ctx.createLinearGradient(-0.4*u,0,-0.05*u,0);
+  tg.addColorStop(0,"#2a1408");tg.addColorStop(0.7,"#7a3e18");tg.addColorStop(1,"#a85a28");
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(-0.05*u,-0.04*u);
+  ctx.quadraticCurveTo(-0.25*u,-0.12*u,-0.5*u,-0.02*u);
+  ctx.quadraticCurveTo(-0.55*u,0.05*u,-0.5*u,0.10*u);
+  ctx.quadraticCurveTo(-0.25*u,0.06*u,-0.05*u,0.04*u);
+  ctx.closePath();ctx.fill();
+  // пушистый кончик — тёмный овал
+  ctx.fillStyle="#2a1408";
+  ctx.beginPath();ctx.ellipse(-0.48*u,0.04*u,0.10*u,0.13*u,-0.2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+// лапы — две видимые, с покачиванием при ходьбе
+function drawLegs2D(ctx,u,pose,t){
+  const legCol="#3a2010";
+  let swL=0,swR=0;
+  if(pose==="walking"){const ph=walkPhase;swL=Math.sin(ph)*0.10*u;swR=Math.sin(ph+Math.PI)*0.10*u;}
+  ctx.fillStyle=legCol;
+  // передняя (правая на виде)
+  ctx.save();ctx.translate(0.12*u,0.14*u+swR);ctx.fillRect(-0.025*u,0,0.05*u,0.12*u);ctx.beginPath();ctx.ellipse(0,0.12*u,0.05*u,0.025*u,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  // задняя (левая)
+  ctx.save();ctx.translate(-0.14*u,0.14*u+swL);ctx.fillRect(-0.025*u,0,0.05*u,0.12*u);ctx.beginPath();ctx.ellipse(0,0.12*u,0.05*u,0.025*u,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+// голова: круглая, мягкая маска, морда, уши, глаза, нос, усы
+function drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose){
+  const hg=ctx.createRadialGradient(-0.05*u,-0.05*u,0.02*u,0,0,0.22*u);
+  hg.addColorStop(0,"#b8702a");hg.addColorStop(1,"#8a4a1c");
+  ctx.fillStyle=hg;
+  // голова — круг, чуть вытянутый
+  ctx.beginPath();ctx.ellipse(0,0,0.18*u,0.16*u,0,0,Math.PI*2);ctx.fill();
+  // уши — два мягких треугольника-овала с розовой внутри
+  drawEar2D(ctx,u,-1,earRot);
+  drawEar2D(ctx,u,1,earRot);
+  // маска — тёмная зона вокруг глаз (мультяшно: две капли)
+  ctx.fillStyle="#1a0d04";
+  ctx.beginPath();ctx.ellipse(-0.02*u,-0.02*u,0.14*u,0.09*u,0,0,Math.PI*2);ctx.fill();
+  // морда — кремовая, мягкая
+  ctx.fillStyle="#f0d8a8";
+  ctx.beginPath();ctx.ellipse(0.08*u,0.03*u,0.09*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  // щёки — кремовые подушки
+  ctx.fillStyle="#fff0d8";
+  ctx.beginPath();ctx.ellipse(0.05*u,0.06*u,0.05*u,0.04*u,0,0,Math.PI*2);ctx.fill();
+  // глаза — на маске
+  drawEye2D(ctx,u,-0.02*u,eyeOpen,blink,pose,t,1);
+  drawEye2D(ctx,u,0.06*u,eyeOpen,blink,pose,t,-1);
+  // нос — мягкая кнопка
+  ctx.fillStyle="#2a1004";
+  ctx.beginPath();ctx.ellipse(0.13*u,0.02*u,0.018*u,0.014*u,0,0,Math.PI*2);ctx.fill();
+  // рот — мягкая линия под носом
+  ctx.strokeStyle="#3a1810";ctx.lineWidth=1.2;ctx.beginPath();
+  if(pose==="eating"||pose==="drinking"){ctx.arc(0.13*u,0.05*u,0.012*u,0.2,Math.PI-0.2);}
+  else if(pose==="sleeping"){ctx.arc(0.13*u,0.05*u,0.012*u,Math.PI+0.2,Math.PI*2-0.2);}
+  else{ctx.moveTo(0.13*u,0.04*u);ctx.quadraticCurveTo(0.11*u,0.06*u,0.09*u,0.05*u);}
+  ctx.stroke();
+  // усы — 3 тонких
+  ctx.strokeStyle="rgba(240,232,216,0.8)";ctx.lineWidth=0.8;
+  for(let i=0;i<3;i++){
+    ctx.beginPath();ctx.moveTo(0.12*u,0.05*u+i*0.006*u);
+    ctx.lineTo(0.20*u,0.04*u+i*0.010*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0.12*u,0.05*u+i*0.006*u);
+    ctx.lineTo(0.20*u,0.06*u+i*0.012*u);ctx.stroke();
+  }
+  // «Z» при сне — крупно, над головой
+  if(pose==="sleeping"){
+    ctx.fillStyle="rgba(255,255,255,0.9)";ctx.textAlign="center";ctx.textBaseline="middle";
+    const ph=Math.sin(t*1.5)*0.015*u;
+    ctx.font=Math.round(0.14*u)+"px sans-serif";ctx.fillText("z",0.20*u+ph,-0.18*u);
+    ctx.font=Math.round(0.22*u)+"px sans-serif";ctx.fillText("Z",0.28*u+ph*1.5,-0.30*u);
+  }
+}
+function drawEar2D(ctx,u,side,rot){
+  ctx.save();
+  ctx.translate(-0.05*u,-0.13*u);
+  ctx.rotate(side*0.3+rot*side);
+  ctx.fillStyle="#8a4a1c";
+  ctx.beginPath();ctx.ellipse(0,-0.03*u,0.05*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d8908a";
+  ctx.beginPath();ctx.ellipse(0,-0.02*u,0.025*u,0.045*u,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawEye2D(ctx,u,x,open,blink,pose,t,side){
+  // белок/склера
+  if(pose==="sleeping"){
+    // закрытые веки — тёмная линия на маске
+    ctx.strokeStyle="#1a0d04";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x-0.018*u,0.0);ctx.quadraticCurveTo(x,0.012*u,x+0.018*u,0.0);ctx.stroke();
+    return;
+  }
+  const o=open*(1-blink);
+  if(o<0.15){
+    ctx.strokeStyle="#1a0d04";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x-0.02*u,0.0);ctx.lineTo(x+0.02*u,0.0);ctx.stroke();
+    return;
+  }
+  // склера — светлая
+  ctx.fillStyle="#f5eedc";
+  ctx.beginPath();ctx.ellipse(x,-0.01*u,0.024*u,0.028*u*o,0,0,Math.PI*2);ctx.fill();
+  // радужка
+  ctx.fillStyle="#a8682a";
+  ctx.beginPath();ctx.ellipse(x+0.005*u,-0.01*u,0.018*u,0.024*u*o,0,0,Math.PI*2);ctx.fill();
+  // зрачок
+  ctx.fillStyle="#140a04";
+  ctx.beginPath();ctx.ellipse(x+0.008*u,-0.01*u,0.010*u,0.020*u*o,0,0,Math.PI*2);ctx.fill();
+  // блик
+  ctx.fillStyle="#ffffff";
+  ctx.beginPath();ctx.arc(x+0.012*u,-0.018*u,0.005*u,0,Math.PI*2);ctx.fill();
 }
 function animate(){
   requestAnimationFrame(animate);
@@ -1297,11 +1583,13 @@ function animate(){
   if(rainGroup.visible)updatePrecip(rainGroup,dt,true);
   if(snowGroup.visible)updatePrecip(snowGroup,dt,false);
   updateHearts(dt);updateFx(dt);updateAmbient(dt);
+  if(viewMode==="2d")updateHearts2D(dt);
   if(autoRotate){camAngleY+=dt*0.06;}
   camAngleY+=(targetAngleY-camAngleY)*0.08;camDist+=(targetDist-camDist)*0.1;
   // камера следит за зверем
   if(petGroup){camera.lookAt(petPos.x*0.5,0.55,petPos.z*0.5);}
   updateCamera();
+  if(viewMode==="2d"){draw2D(t);return;}
   renderer.render(scene,camera);
 }
 function triggerBounce(){bounceT=0.5;}
@@ -1420,6 +1708,10 @@ function doAction(id){
   if(id==="heal"&&!p.ail)return;
   if(id==="explore"){explore();return;}
   cooldowns[id]=now+a.cd;a.apply(p);p.lastTs=now;triggerBounce();spawnHearts(id==="pet"?4:2);
+  if(viewMode==="2d"&&id==="pet"){petPose="petting";petPoseT=0;spawnHearts2D(5);}
+  if(viewMode==="2d"&&id==="feed"){petPose="eating";petPoseT=0;}
+  if(viewMode==="2d"&&id==="drink"){petPose="drinking";petPoseT=0;}
+  if(viewMode==="2d"&&id==="sleep"){petPose="sleeping";petPoseT=0;}
   // частицы по действию
   const fxMap={feed:"crumb",drink:"splash",bath:"dust",sleep:"z",play:"paw",pet:"paw",heal:"dust"};
   if(fxMap[id])spawnFx(fxMap[id]);
