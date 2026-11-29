@@ -88,6 +88,34 @@
   .bubble{position:absolute;left:50%;top:10%;transform:translateX(-50%) translateY(-6px);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:var(--shadow-soft);opacity:0;transition:opacity .25s ease,transform .25s ease;max-width:80vw;display:flex;align-items:center;gap:6px}
   .bubble.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .bubble:after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--panel)}
+  /* комикс-облачко — 5 типов */
+  .comic-bubble{position:absolute;left:50%;top:14%;transform:translateX(-50%) translateY(-8px) scale(.92);background:var(--panel);color:var(--ink);padding:11px 16px 12px 14px;border-radius:16px;border:2px solid var(--line,#cdbf9a);min-width:200px;max-width:300px;box-shadow:0 8px 28px rgba(0,0,0,.22);opacity:0;visibility:hidden;transition:opacity .3s ease,transform .3s ease;z-index:8;font-weight:500;line-height:1.45}
+  .comic-bubble.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0) scale(1)}
+  .comic-bubble .comic-icon{position:absolute;left:-18px;top:-14px;width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:var(--shadow-soft)}
+  .comic-bubble .comic-text{font-size:13.5px;padding-right:4px}
+  .comic-bubble .comic-source{font-size:10px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+  .comic-bubble .comic-tail{position:absolute;bottom:-12px;left:30%;width:0;height:0;border:12px solid transparent;border-top-color:var(--panel);border-right-color:transparent;border-bottom-color:transparent;border-left-color:transparent;filter:drop-shadow(0 1px 0 var(--line))}
+  /* тема: тревога — красная */
+  .comic-bubble.t-alarm{border-color:#c85838;background:#fdf0e8}
+  .comic-bubble.t-alarm .comic-icon{background:#c85838;color:#fff;border-color:#a84828}
+  .comic-bubble.t-alarm .comic-source{color:#c85838}
+  /* тема: совет — янтарная */
+  .comic-bubble.t-advice{border-color:#d8a050;background:#fff8e8}
+  .comic-bubble.t-advice .comic-icon{background:#d8a050;color:#fff;border-color:#b88838}
+  .comic-bubble.t-advice .comic-source{color:#a87830}
+  /* тема: развлечение — розовая */
+  .comic-bubble.t-fun{border-color:#d06a8a;background:#fce8ee}
+  .comic-bubble.t-fun .comic-icon{background:#d06a8a;color:#fff;border-color:#b85878}
+  .comic-bubble.t-fun .comic-source{color:#c05878}
+  /* тема: мысль — голубая */
+  .comic-bubble.t-thought{border-color:#6a98c8;background:#e8f0fa}
+  .comic-bubble.t-thought .comic-icon{background:#6a98c8;color:#fff;border-color:#5088b8}
+  .comic-bubble.t-thought .comic-source{color:#5088b8}
+  /* тема: энциклопедия — зелёная */
+  .comic-bubble.t-wiki{border-color:#6a8a4a;background:#eef4e0}
+  .comic-bubble.t-wiki .comic-icon{background:#6a8a4a;color:#fff;border-color:#587838}
+  .comic-bubble.t-wiki .comic-source{color:#587838}
+  @media (max-width:640px){.comic-bubble{top:18%;max-width:280px;min-width:180px;font-size:13px}.comic-bubble .comic-text{font-size:12.5px}}
   /* тост событий */
   .event-toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:14px 20px;border-radius:var(--r);max-width:82vw;font-size:13px;text-align:center;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;font-weight:500;line-height:1.4}
   .event-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -118,6 +146,12 @@
   .big-btn:active{transform:scale(.96);box-shadow:0 3px 10px rgba(154,100,32,.4)}
   .big-btn svg{width:20px;height:20px}
   .big-btn.cool{opacity:.45;pointer-events:none;background:linear-gradient(180deg,#c8b8a0,#a8987c);box-shadow:none}
+  .treat-btn{position:absolute;right:-92px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(180deg,#e8b878,#c4883a);color:#fff;border:1px solid var(--amber-2);font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(154,100,32,.35),inset 0 1px 0 rgba(255,255,255,.25);padding:8px 10px;border-radius:12px;transition:transform .1s ease;min-height:46px;min-width:52px}
+  .treat-btn:active{transform:translateY(-50%) scale(.94)}
+  .treat-btn svg{width:18px;height:18px}
+  .treat-btn .ic{font-size:18px;line-height:1}
+  .treat-btn.cool{opacity:.45;background:linear-gradient(180deg,#c8b8a0,#a8987c)}
+  @media (max-width:640px){.treat-btn{right:-70px;min-width:44px;padding:6px 8px;font-size:10px}}
   /* мини-кнопки действий — горизонтальная полоса над главной */
   .mini-ring{position:absolute;left:14px;right:14px;bottom:148px;display:flex;gap:7px;z-index:8;pointer-events:auto;justify-content:center}
   .mini{flex:0 0 auto;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(244,237,224,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-soft);display:flex;align-items:center;justify-content:center;position:relative;transition:transform .1s}
@@ -167,6 +201,25 @@
   .log p.loc{color:var(--moss-2)}
   .log p.ach{color:var(--moss-2);font-weight:700}
   /* оверлеи */
+  .splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 45%,#3a4a3a 0%,#1d2620 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;animation:splashIn .5s ease}
+  .splash.hide{animation:splashOut .7s ease forwards;pointer-events:none}
+  .splash-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px;animation:splashRise .9s ease both}
+  .splash-logo{color:var(--amber,#d8a050);margin-bottom:6px;animation:splashPulse 2.2s ease-in-out infinite}
+  .splash-mark{width:84px;height:84px;filter:drop-shadow(0 4px 14px rgba(216,160,80,.35))}
+  .splash-name{font-size:clamp(20px,5vw,30px);font-weight:800;color:var(--panel-2,#f4ede0);letter-spacing:.5px}
+  .splash-title{font-size:13px;color:var(--soft,#9aa);letter-spacing:3px;text-transform:uppercase;margin:-4px 0 4px}
+  .splash-game{font-size:clamp(26px,7vw,42px);font-weight:800;color:var(--amber-soft,#e8c890);text-shadow:0 2px 18px rgba(216,160,80,.3);margin:2px 0}
+  .splash-credit{font-size:13px;color:var(--muted,#8a8);margin-top:4px}
+  .splash-credit b{color:var(--amber-soft,#e8c890);font-weight:700}
+  .splash-skip{position:fixed;bottom:24px;right:24px;font-size:13px;color:var(--soft,#9aa);cursor:pointer;padding:8px 14px;border:1px solid var(--line,#3a4a3a);border-radius:20px;background:rgba(255,255,255,.06);transition:.2s;z-index:106;display:inline-block}
+  .splash-skip:hover{color:var(--panel-2,#f4ede0);background:rgba(255,255,255,.1)}
+  .splash-fade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(216,160,80,.06) 100%);animation:splashGlow 3s ease-in-out infinite}
+  @keyframes splashIn{from{opacity:0}to{opacity:1}}
+  @keyframes splashOut{from{opacity:1}to{opacity:0;transform:scale(1.04)}}
+  @keyframes splashRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  @keyframes splashGlow{0%,100%{opacity:.5}50%{opacity:.9}}
+  @media (max-width:640px){.splash-skip{bottom:18px;right:18px;font-size:12px;padding:6px 12px}}
   .overlay{position:absolute;inset:0;background:linear-gradient(180deg,#2d3830,#1d2620);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;padding:32px 24px;text-align:center;overflow-y:auto;color:var(--panel)}
   .overlay.show{display:flex}
   .overlay h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
@@ -254,6 +307,26 @@
 </style>
 </head>
 <body>
+<!-- ====== ЗАСТАВКА СТУДИИ ====== -->
+<div class="splash" id="splash">
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <svg viewBox="0 0 64 64" class="splash-mark" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 40c0-10 6-18 16-18s16 8 16 18"/>
+        <circle cx="24" cy="30" r="2.4" fill="currentColor"/>
+        <circle cx="40" cy="30" r="2.4" fill="currentColor"/>
+        <path d="M28 36c0 2 2 3 4 3s4-1 4-3"/>
+        <path d="M14 44c-2 0-3 2-3 4M50 44c2 0 3 2 3 4"/>
+      </svg>
+    </div>
+    <div class="splash-name">Тихая&nbsp;Долина&nbsp;Студия</div>
+    <div class="splash-title">представляет</div>
+    <div class="splash-game">🌿 Тихая долина</div>
+    <div class="splash-credit">в соавторстве с <b>KateHeynanahey</b> 💛</div>
+    <div class="splash-skip" id="splashSkip">Пропустить →</div>
+  </div>
+  <div class="splash-fade" id="splashFade"></div>
+</div>
 <div class="wrap">
   <header>
     <div class="logo"><span class="mark" id="logoMark"></span>Тихая долина</div>
@@ -273,6 +346,13 @@
       <div class="mood-orb" id="moodOrb"></div>
       <div class="goal" id="goal"><span id="goalIc"></span><span id="goalText">Покорми питомца</span><span class="prog" id="goalProg"></span></div>
       <div class="bubble" id="bubble"></div>
+      <!-- комикс-облачко: 5 типов — тревога/совет/развлечение/мысль/энциклопедия -->
+      <div class="comic-bubble" id="comicBubble">
+        <div class="comic-tail" id="comicTail"></div>
+        <div class="comic-icon" id="comicIcon">💭</div>
+        <div class="comic-text" id="comicText"></div>
+        <div class="comic-source" id="comicSource"></div>
+      </div>
       <div class="event-toast" id="evtToast"></div>
       <div class="top-btns">
         <button class="icon-btn" id="rewBtn" title="Награды"><span id="rewIc"></span><span class="badge" id="rewBadge" style="display:none">0</span></button>
@@ -287,6 +367,7 @@
       <div class="mini-ring" id="miniRing"></div>
       <div class="main-action">
         <button class="big-btn" id="bigBtn" onclick="smartAction()"><span id="bigIc"></span><span id="bigLbl">Погладить</span></button>
+        <button class="treat-btn" id="treatBtn" onclick="giveTreat()" title="Сезонное лакомство (1 раз в день)"><span id="treatIc">🍓</span><span id="treatLbl">Лакомство</span></button>
       </div>
       <div class="rip" id="rip"><div class="em">🕊</div><h2>Питомец ушёл</h2><p id="ripMsg" style="color:var(--soft);font-size:13px;max-width:300px"></p><button class="btn" onclick="newPetAtSlot()">Завести нового</button></div>
     </div>
@@ -444,6 +525,13 @@ const EVENTS=[
   {w:7,name:"Испачкался",em:"bubble",msg:"Питомец вляпался в грязь — надо умыться.",apply:s=>{s.clean=clamp(s.clean-30);s.joy=clamp(s.joy-4)}},
   {w:6,name:"Гроза",em:"rain",msg:"Разразилась гроза — питомец напуган.",apply:s=>{s.energy=clamp(s.energy-18);s.joy=clamp(s.joy-12);s.clean=clamp(s.clean-10)}}
 ];
+// сезонные лакомства — своё для каждого сезона, 1 раз в день
+const SEASON_TREATS={
+  spring:{id:"spring",name:"Дикие ягоды",ic:"leaf",emoji:"🍓",bonus:{hunger:20,joy:15,health:3},fact:"Весной куница лакомится первыми ягодами земляники — источник витамина C после зимы."},
+  summer:{id:"summer",name:"Свежая рыбка",ic:"drop",emoji:"🐟",bonus:{hunger:25,thirst:10,joy:18},fact:"Летом куница ловит мелкую рыбу в ручьях — она богата белком и жиром для активного сезона."},
+  autumn:{id:"autumn",name:"Лесные грибы",ic:"cloud",emoji:"🍄",bonus:{hunger:18,joy:12,health:5},fact:"Осенью куница охотно ест грибы и жёлуди — делает запасы перед холодами."},
+  winter:{id:"winter",name:"Кедровые орешки",ic:"snow",emoji:"🌰",bonus:{hunger:22,energy:15,health:4},fact:"Зимой куница разыскивает орехи из беличьих заначек — калории греют в мороз."}
+};
 const ACHIEVEMENTS=[
   {id:"firstDay",name:"Первый день",ic:"seed",desc:"Дожить до 1 дня"},
   {id:"fed10",name:"Кормилец",ic:"bowl",desc:"Покормить 10 раз"},
@@ -477,7 +565,9 @@ function deriveState(p){
   return "idle";
 }
 
-let game=null,cooldowns={},tickTimer=null,healHitsLeft=0;
+let game=null,cooldowns={},tickTimer=null,healHitsLeft=0,comicTimer=null,lastComicTs=0;
+// комбо-настроение: последние действия за 30с
+let comboActions=[],comboCount=0,lastComboTs=0;
 let pendingKind="marten",statsOpen=false;
 let petState="idle",stateT=0,actionT=0,blinkT=0,nextBlink=2+Math.random()*3,lookX=0,lookY=0,lookTX=0,lookTY=0;
 
@@ -489,7 +579,8 @@ function newPet(name,kind){
     ail:null,ailUntil:0,location:"home",lastTs:Date.now(),
     fedToday:0,petToday:0,playedToday:0,exploredToday:0,bathedToday:0,healedToday:0,drinkedToday:0,
     fedTotal:0,petTotal:0,playTotal:0,exploreTotal:0,locsVisited:{home:true},
-    lastGoalDay:-1,goalIdx:0,goalDone:false};
+    lastGoalDay:-1,goalIdx:0,goalDone:false,
+    lastTreatDay:-1,treatTotal:0};
 }
 function defaultGame(){
   return{version:8,pets:[newPet(null,"marten")],current:0,weather:"clear",lastWeatherDay:-1,lastEventDay:-1,achievements:{},diary:[],lastDiaryDay:-1,streak:0,lastStreakDay:-1,dailyTasks:[]};
@@ -503,6 +594,7 @@ function migrate(s){
     if(s.streak===undefined)s.streak=0;
     if(s.lastStreakDay===undefined)s.lastStreakDay=-1;
     if(!s.dailyTasks)s.dailyTasks=[];
+    for(const p of (s.pets||[])){if(p.lastTreatDay===undefined)p.lastTreatDay=-1;if(p.treatTotal===undefined)p.treatTotal=0;}
     return s;
   }
   // v7 -> v8: переносим статы
@@ -634,8 +726,9 @@ function rollDailyTasks(){
 }
 function checkDailyTasks(){
   const p=cur();if(!p||!p.alive)return;
+  if(!game.dailyTasks||!game.dailyTasks.length)return;
   for(const t of game.dailyTasks){
-    if(!t.done&&t.check(p)){t.done=true;const r=t.reward;p[r]=clamp(p[r]+15);log("Задание выполнено: "+t.text,"evt");bubble("Маленькая победа дня ✓");}
+    if(t&&t.check&&!t.done&&t.check(p)){t.done=true;const r=t.reward;p[r]=clamp(p[r]+15);log("Задание выполнено: "+t.text,"evt");bubble("Маленькая победа дня ✓");}
   }
 }
 function tasksDoneCount(){return(game.dailyTasks||[]).filter(t=>t.done).length;}
@@ -677,6 +770,17 @@ function tick(){
   if(d!==game.lastEventDay){game.lastEventDay=d;if(d>0)rollEvent();}
   if(p.alive&&!p.ail&&Math.random()<0.003*(1+(p.clean<20?1.5:0)+(p.energy<15?1.0:0)+(p.health<40?1.0:0))){rollAilmentForCurrent();}
   checkAchievements();
+  // мгновенная тревога при критическом стате (не ждём 22с)
+  (function(){
+    if(!p||!p.alive)return;
+    const el=document.getElementById("comicBubble");
+    if(el&&el.classList.contains("show"))return;  // уже есть облачко
+    if(Date.now()-lastComicTs<15000)return;  // не чаще 15с
+    let key=null;
+    if(p.ail)key="health";
+    else for(const k of ["thirst","hunger","energy","clean","joy","social"]){if(p[k]<12){key=k;break;}}
+    if(key){lastComicTs=Date.now();showComic("alarm",{text:pick(ALARMS[key]||["Мне плохо..."]),src:"Зверёк просит"});}
+  })();
   save(false);render();
 }
 function resetDailyCounters(p){p.fedToday=0;p.petToday=0;p.playedToday=0;p.exploredToday=0;p.bathedToday=0;p.healedToday=0;p.drinkedToday=0;}
@@ -2029,6 +2133,28 @@ function applyEnvironment(){
 }
 
 // ====== Умное действие ======
+// дать сезонное лакомство (1 раз в день) — кнопка «Лакомство»
+function giveTreat(){
+  const p=cur();if(!p||!p.alive)return;
+  const d=ageDaysOf(p);
+  if(p.lastTreatDay===d){bubble("Сегодня уже угощали");return;}
+  const season=currentSeason(p);
+  const t=SEASON_TREATS[season.id]||SEASON_TREATS.spring;
+  // применяем бонус
+  for(const k in t.bonus)p[k]=clamp(p[k]+t.bonus[k]);
+  p.lastTreatDay=d;
+  p.treatTotal=(p.treatTotal||0)+1;
+  log("Лакомство: "+t.name+" ("+season.name+")","evt");
+  showEvent('<span class="em">'+SVG[t.ic]+'</span><b>Сезонное лакомство: '+t.name+' '+t.emoji+'</b>Зверёк с удовольствием съел.');
+  // облачко-энциклопедия про лакомство
+  lastComicTs=Date.now();
+  setTimeout(()=>showComic("wiki",{t:t.fact,s:"Из энциклопедии о еде"}),1800);
+  bubble("Ням-ням, спасибо!");
+  spawnHearts(6);if(viewMode==="2d")spawnHearts2D(6);
+  checkDailyTasks();
+  render();save(false);
+}
+
 function mostNeededStat(p){
   const order=["health","hunger","thirst","clean","energy","joy","social"];
   if(p.ail)return "heal";
@@ -2092,6 +2218,38 @@ function doAction(id){
   if(id==="heal"&&p.ail){healHitsLeft--;if(healHitsLeft<=0){const an=AILMENTS[p.ail].name;p.ail=null;healHitsLeft=0;p.health=clamp(p.health+12);p.healedToday++;log("Вылечено: "+an,"evt");showEvent('<span class="em">'+SVG.spark+'</span><b>Выздоровление</b>Питомец снова здоров.');game.achievements.heal=true;}}
   if(id==="pet"&&p.petTotal===1){document.getElementById("tip").classList.add("hide");}
   checkDailyTasks();
+  // ====== КОМБО-НАСТРОЕНИЕ ======
+  // 3 РАЗНЫХ действия за 30с подряд = бонус +радость/здоровье + тост
+  (function(){
+    const now=Date.now();
+    if(now-lastComboTs>30000){comboActions=[];comboCount=0;}  // сброс по таймауту
+    lastComboTs=now;
+    if(id==="explore"||id==="heal")return;  // эти не считаются
+    if(comboActions[comboActions.length-1]!==id){  // не повтор
+      comboActions.push(id);
+      if(comboActions.length>3)comboActions=comboActions.slice(-3);
+      const uniq=new Set(comboActions);
+      if(comboActions.length===3&&uniq.size===3){
+        p.joy=clamp(p.joy+12);p.health=clamp(p.health+5);
+        log("Комбо из 3 действий! +радость, +здоровье","evt");
+        showEvent('<span class="em">'+SVG.heart+'</span><b>Комбо-настроение! 🎉</b>Разные заботы подряд — зверёк счастлив');
+        const el=document.getElementById("comicBubble");
+        if(!el||!el.classList.contains("show")){lastComicTs=Date.now();showComic("fun");}
+        comboActions=[];comboCount++;
+        game.achievements.combo=true;
+      }
+    }
+  })();
+  // ====== СЕЗОННОЕ ЛАКОМСТВО ======
+  (function(){
+    const el=document.getElementById("comicBubble");
+    if(el&&el.classList.contains("show"))return;
+    lastComicTs=Date.now();
+    if(id==="pet"&&p.petTotal%5===0)showComic("wiki");  // каждое 5-е поглаживание — факт
+    else if(id==="pet"&&Math.random()<0.4)showComic("thought");  // иначе мысль
+    else if((id==="play"||id==="explore")&&Math.random()<0.5)showComic("fun");  // развлечения
+    else if(id==="feed"&&Math.random()<0.3)showComic("thought");
+  })();
   render();save(false);
 }
 function explore(){
@@ -2188,6 +2346,12 @@ function renderBigButton(p){
   const m=map[need];const btn=document.getElementById("bigBtn");
   document.getElementById("bigIc").innerHTML=SVG[m.ic]||SVG.paw;document.getElementById("bigLbl").textContent=m.lbl;
   btn.classList.toggle("cool",(cooldowns[m.id]||0)>now);
+  // сезонное лакомство — обновить иконку/состояние по сезону
+  const season=currentSeason(p);
+  const t=SEASON_TREATS[season.id]||SEASON_TREATS.spring;
+  const tBtn=document.getElementById("treatBtn");
+  const tIc=document.getElementById("treatIc");const tLbl=document.getElementById("treatLbl");
+  if(tBtn&&tIc&&tLbl){tIc.textContent=t.emoji;tLbl.textContent="Лакомство";tBtn.classList.toggle("cool",p.lastTreatDay===ageDaysOf(p));}
 }
 function renderMiniRing(p){
   const items=[{id:"feed",ic:"bowl",nm:"Кормить"},{id:"drink",ic:"drop",nm:"Поить"},{id:"play",ic:"ball",nm:"Играть"},{id:"bath",ic:"bubble",nm:"Мыть"}];
@@ -2223,7 +2387,118 @@ function renderLocBar(p){document.getElementById("locBar").innerHTML=LOCATIONS.m
 function renderPetTabs(){const el=document.getElementById("petTabs");el.innerHTML=game.pets.map((p,i)=>{const stage=currentStageOf(p);const cls=i===game.current?"pet-tab current":"pet-tab";const nm=p.alive?`<span>${p.name}</span>`:`<span style="text-decoration:line-through;opacity:.5">${p.name}</span>`;const ic=SVG[p.kind]||SVG.marten;return `<button class="${cls}" onclick="switchPet(${i})"><span class="mini-ic">${ic}</span><span class="dot" style="background:${stage.color}"></span>${nm}</button>`;}).join("");if(game.pets.length<MAX_PETS)el.innerHTML+=`<button class="pet-tab add" onclick="openKindPick()"><span class="mini-ic">${SVG.paw}</span>＋</button>`;}
 function renderStats(p){document.getElementById("stats").innerHTML=STAT_DEFS.map(d=>{const v=Math.round(p[d.k]);const col=v<25?"#b04a3a":v<50?"#d49840":d.color;return `<div class="stat-row"><span class="stat-label">${SVG[d.ic]||SVG.paw} ${d.label}</span><div class="bar"><div style="width:${v}%;background:${col}"></div></div><span class="stat-val">${v}</span></div>`;}).join("");}
 function toggleStats(){statsOpen=!statsOpen;document.getElementById("stats").classList.toggle("open",statsOpen);document.getElementById("statsArrow").textContent=statsOpen?"▴":"▾";}
+// ====== Комикс-облачка (5 типов: тревога/совет/развлечение/мысль/энциклопедия) ======
+// Энциклопедия о кунице — реальные факты для облачков типа «wiki»
+const WIKI_FACTS=[
+  {t:"Куницы — ловкие хищники семейства куньих. По деревьям лазают не хуже белок — острые когти и гибкое тело.",s:"Из энциклопедии"},
+  {t:"Хвост у куницы длинный и пушистый: помогает балансировать при прыжках и служит «одеялом» во сне.",s:"Из энциклопедии"},
+  {t:"Куница активна в сумерках и ночью. Днём отлёживается в дупле или норке.",s:"Из энциклопедии"},
+  {t:"Лесная куница почти не издаёт звуков — общается метками и позами. Иногда тихо «урчит» от удовольствия.",s:"Из энциклопедии"},
+  {t:"Бывает, что куница спит до 14 часов в сутки. Экономит энергию между охотой.",s:"Из энциклопедии"},
+  {t:"Куница умеет поворачивать лапки на 180° — поэтому так ловко спускается по стволу головой вниз.",s:"Из энциклопедии"},
+  {t:"Мех куницы меняется к зиме: становится гуще и темнее. Летом рыжее, зимой — почти бурое.",s:"Из энциклопедии"},
+  {t:"У куницы 38 зубов — как у кошки, но крепче. Грызёт орехи и разгрызает кости мелкой добычи.",s:"Из энциклопедии"},
+  {t:"Маленькие куницы рождаются слепыми и весят всего 30 граммов. Глазки открываются к месяцу.",s:"Из энциклопедии"},
+  {t:"Куницы — одиночки. Встречаются только весной, для продолжения рода. Воспитывает малышей мама.",s:"Из энциклопедии"},
+  {t:"Куница может прыгнуть на 2 метра в длину с места. Хвост служит рулём в полёте.",s:"Из энциклопедии"},
+  {t:"В неволе куница живёт до 18 лет. В природе — обычно 3–4 года из-за хищников и зим.",s:"Из энциклопедии"}
+];
+// Мысли зверька — рефлексии «про себя»
+const THOUGHTS=[
+  "Хорошо-то как... мур",
+  "А что там, за тем кустиком?",
+  "Хвостик, не балуйся... ой, опять ты!",
+  "Интересно, чем пахнет ветер сегодня?",
+  "Хозяин пришёл — ур-р-р",
+  "Солнце греет спинку — блаженство",
+  "Кажется, я слышу шорох. Или мне кажется?",
+  "Если свернуться вот так — теплее",
+  "Завтра обязательно поймаю того солнечного зайчика",
+  "Мне снилось дерево. Большое-большое",
+  "Хочу ласки. Немножко. Ещё немножко",
+  "Интересно, далеко ли до ручья?",
+  "Хвост сам собой дёргается, когда радостно",
+  "Я сегодня смелый. Почти",
+  "Тёплая ладонь — лучшее место на свете",
+  "А что если поспать ещё чуточку?"
+];
+// Советы — что делать, чтобы зверьку было лучше
+const ADVICE=[
+  {t:"Если покормить и сразу погладить — настроение поднимется вдвое быстрее.",s:"Совет дня"},
+  {t:"Куница любит режим. Заходи примерно в одно время — будет ждать у норки.",s:"Совет дня"},
+  {t:"Когда зверёк спит, не буди — сон восстанавливает здоровье.",s:"Совет дня"},
+  {t:"Серия дней подряд даёт бонус радости. Заглядывай каждый день!",s:"Совет дня"},
+  {t:"Задания дня простые, но за них капает приятная награда.",s:"Совет дня"},
+  {t:"В 2D-режиме куница крупнее — разглядеть детали проще. Кнопка «слои» справа сверху.",s:"Совет дня"},
+  {t:"Если зверёк приболел — лечи нежно, несколькими нажатиями подряд.",s:"Совет дня"},
+  {t:"Журнал-дневник записывает сны. Загляни завтра — там мило.",s:"Совет дня"}
+];
+// Развлекательные — милые шуточки
+const FUN=[
+  {t:"Прыг-скок! Поймал собственный хвост. Опять.",s:"Зверёк развлекается"},
+  {t:"Кажется, я сегодня особенно пушистый. Проверь — погладь!",s:"Зверёк развлекается"},
+  {t:"Загадка: что длиннее — мой хвост или мой сон? Спойлер: сон.",s:"Зверёк развлекается"},
+  {t:"Если я буду очень тихо сидеть, меня не заметят... ой, заметили.",s:"Зверёк развлекается"},
+  {t:"Сегодня я рыжий. Завтра тоже рыжий. Я всегда рыжий!",s:"Зверёк развлекается"},
+  {t:"Хвостик сам по себе заводится. Я не при чём.",s:"Зверёк развлекается"},
+  {t:"Учусь вилять хвостом в такт. Получается... средне.",s:"Зверёк развлекается"},
+  {t:"План на день: поесть, поспать, поесть, поспать. Я дисциплинированный.",s:"Зверёк развлекается"}
+];
+// Тревожные — когда стат критичен
+const ALARMS={
+  hunger:["Я очень голоден... покорми меня, пожалуйста 🍽","В животе урчит уже давно. Нужна кашка!","Совсем нет сил — я бы поел чего-нибудь..."],
+  thirst:["Пересохло в горлышке... дай водички 💧","Очень хочется пить. Хлюп-хлюп...","Жажда мучает — принеси воды?"],
+  energy:["Я так устал... уложи меня спать 🌙","Глазки закрываются. Пора в норку.","Ноги не держат. Дай поспать?"],
+  joy:["Мне грустно. Поиграй со мной? 😔","Совсем скучно. Развесели меня!","Хочется побегать и повеселиться..."],
+  social:["Мне одиноко. Погладь, пожалуйста 🤍","Скучаю по ласке. Прижми к себе?","Хочу внимания. Просто будь рядом."],
+  clean:["Я испачкался. Умой меня? 🛁","Шёрстка слиплась. Нужна водичка.","Мне некомфортно — я грязный."],
+  health:["Мне нездоровится. Полечи меня, хорошо? 🩹","Что-то мне не по себе...","Болит. Помоги, пожалуйста."]
+};
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+// показать комикс-облачко: type = alarm|advice|thought|fun|wiki
+function showComic(type,content){
+  const el=document.getElementById("comicBubble");
+  if(!el)return;
+  const iconEl=document.getElementById("comicIcon");
+  const txtEl=document.getElementById("comicText");
+  const srcEl=document.getElementById("comicSource");
+  const themes={alarm:"t-alarm",advice:"t-advice",thought:"t-thought",fun:"t-fun",wiki:"t-wiki"};
+  const icons={alarm:"⚠️",advice:"💡",thought:"💭",fun:"😄",wiki:"📖"};
+  // контент по типу
+  let text,src;
+  if(type==="wiki"){const f=content||pick(WIKI_FACTS);text=f.t;src=f.s;}
+  else if(type==="alarm"){const a=content;text=a.text;src=a.src||"Зверёк просит";}
+  else if(type==="advice"){const a=content||pick(ADVICE);text=a.t;src=a.s;}
+  else if(type==="fun"){const a=content||pick(FUN);text=a.t;src=a.s;}
+  else if(type==="thought"){text=content||pick(THOUGHTS);src="Мысли зверька";}
+  else{return;}
+  // сброс тем
+  el.className="comic-bubble";
+  el.classList.add(themes[type],"show");
+  iconEl.textContent=icons[type];
+  txtEl.textContent=text;
+  srcEl.textContent=src;
+  clearTimeout(el._t);
+  const dur=type==="alarm"?5200:4200;
+  el._t=setTimeout(()=>el.classList.remove("show"),dur);
+}
+// случайное комикс-облачко (для спонтанных мыслей/фактов)
+function randomComic(){
+  if(!game||!cur()||!cur().alive)return;
+  const p=cur();
+  // приоритет: тревога если стат критичен
+  const low=Object.keys(ALARMS).find(k=>p[k]<12&&k!=="health");
+  if(p.ail){showComic("alarm",{text:pick(ALARMS.health),src:"Зверёк просит"});return;}
+  if(low){showComic("alarm",{text:pick(ALARMS[low]),src:"Зверёк просит"});return;}
+  // иначе случайно — мысль/факт/развлечение/совет
+  const r=Math.random();
+  if(r<0.4)showComic("thought");
+  else if(r<0.7)showComic("wiki");
+  else if(r<0.88)showComic("fun");
+  else showComic("advice");
+}
 function bubble(text){const b=document.getElementById("bubble");b.textContent=text;b.classList.add("show");clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove("show"),1600);}
+
 function showEvent(html){const el=document.getElementById("evtToast");el.innerHTML=html;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2800);}
 function log(msg,cls){logFor(game.current,msg,cls);}
 function logFor(idx,msg,cls){const el=document.getElementById("log");const t=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});const pp=document.createElement("p");pp.className="new"+(cls?" "+cls:"");pp.innerHTML=`<span class="t">${t}</span>${game.pets[idx]?game.pets[idx].name+": ":""}${msg}`;el.prepend(pp);el.querySelectorAll("p").forEach((x,i)=>{if(i>0)x.classList.remove("new");});while(el.children.length>30)el.removeChild(el.lastChild);}
@@ -2231,6 +2506,19 @@ function logFor(idx,msg,cls){const el=document.getElementById("log");const t=new
 function onDeath(idx){const p=game.pets[idx];document.getElementById("ripMsg").textContent=p.name+" прожил "+ageTextOf(p)+". Стадия: "+currentStageOf(p).name+". Береги тех, кого приручил.";document.getElementById("rip").classList.add("show");}
 function save(notify){try{localStorage.setItem(SAVE_KEY,JSON.stringify(game));if(notify)bubble("Сохранено");}catch(e){}}
 function load(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
+// цикл спонтанных комикс-облачков (каждые 22-40с случайная мысль/факт/совет)
+function startComicLoop(){
+  clearInterval(comicTimer);
+  lastComicTs=Date.now();
+  comicTimer=setInterval(()=>{
+    if(!game||!cur()||!cur().alive)return;
+    // не показываем, если уже есть активное облачко
+    const el=document.getElementById("comicBubble");
+    if(el&&el.classList.contains("show"))return;
+    // 35% шанс показать, чтобы не надоедало
+    if(Math.random()<0.35)randomComic();
+  },22000);
+}
 function startGame(){
   // заставка убрана — игра стартует сразу
   // миграция из v7
@@ -2241,6 +2529,7 @@ function startGame(){
   if(!game.weather)game.weather="clear";
   if(!game.achievements)game.achievements={};
   clearInterval(tickTimer);tickTimer=setInterval(tick,1000);
+  startComicLoop();
   render();log(cur().name+" ждёт заботы");
   if(cur().lastGoalDay<0){rollDailyGoal(cur());cur().lastGoalDay=ageDaysOf(cur());}
 }
@@ -2248,18 +2537,29 @@ function renderKindPreviews(){
   const kinds=[["marten","#9a6a3a"],["cat","#c87838"],["fox","#c85820"],["hare","#b8a890"],["hedge","#6a5038"]];
   for(const [k,col] of kinds){const el=document.getElementById("prev"+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.innerHTML='<div style="width:60px;height:60px;color:'+col+';opacity:.9">'+(SVG[k]||SVG.paw)+'</div>';}
 }
-function newGame(){document.getElementById("rip").classList.remove("show");game=defaultGame();clearInterval(tickTimer);tickTimer=setInterval(tick,1000);render();log("Новый питомец появился");save(false);}
+function newGame(){document.getElementById("rip").classList.remove("show");game=defaultGame();clearInterval(tickTimer);tickTimer=setInterval(tick,1000);startComicLoop();render();log("Новый питомец появился");save(false);}
 function hardReset(){if(!confirm("Начать заново? Весь прогресс будет потерян."))return;localStorage.removeItem(SAVE_KEY);newGame();}
 
 function setupPWA(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}
 function applyMode(){const m=new URLSearchParams(location.search).get("mode");if(m==="widget")document.body.classList.add("widget");else if(m==="overlay")document.body.classList.add("overlay");}
 
-// запуск без заставки: игра начинается сразу
+// инициализация: заставка студии → игра
 renderKindPreviews();
 applyMode();
 if(typeof THREE!=="undefined")init3D();
 setupPWA();
-startGame();
+// заставка студии: показ 3 секунды, затем fade out и запуск игры
+let _gameStarted=false;
+function startAfterSplash(){
+  if(_gameStarted)return;_gameStarted=true;
+  const sp=document.getElementById("splash");
+  if(sp){sp.classList.add("hide");setTimeout(()=>{if(sp&&sp.parentNode)sp.parentNode.removeChild(sp);},750);}
+  startGame();
+}
+// авто-закрытие через 3 секунды
+setTimeout(startAfterSplash,3000);
+// кнопка «Пропустить»
+(function(){const sk=document.getElementById("splashSkip");if(sk)sk.addEventListener("click",startAfterSplash,{once:true});})();
 // мобильная защита: убираем системные меню и зум двойным тапом (iOS Safari / Android Chrome)
 (function(){
   document.addEventListener("contextmenu",e=>{e.preventDefault();return false;},{passive:false});
