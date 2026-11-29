@@ -1355,191 +1355,384 @@ function draw2D(t){
     ctx.globalAlpha=1;
   }
 }
-// ====== Рисование мультяшной куницы (вид сбоку-3/4) ======
-// палитра совпадает с 3D-моделью
+// ====== Рисование мультяшной куницы (вид сбоку-3/4, приличная графика) ======
+// Палитра (многоцветный окрас):
+//   спина тёмно-каштановая, бока рыжие, брюшко кремовое, лапы чёрно-бурые,
+//   маска тёмная, морда и грудка светлые, хвост с тёмным кончиком-кисточкой.
+const M2D={
+  backDark:"#4a2510", back:"#7a3a18", side:"#a85626", sideLight:"#c8762e",
+  belly:"#f2e0b8", bellyLight:"#fbf0d4", limb:"#2a1608",
+  mask:"#1a0c06", maskEdge:"#3a1c0e",
+  nose:"#22120a", mouth:"#3a1810",
+  ear:"#6a3010", earIn:"#d68a78",
+  fur:"#3a1c10", furLite:"#8a4a20",
+  eyeWhite:"#fbf2dc", iris:"#b8782a", pupil:"#140a04", shine:"#ffffff",
+  tailTip:"#1a0a04", tailBase:"#6a3018"
+};
 function drawMarten2D(ctx,cx,cy,u,pose,t){
   const stage=game?currentStageOf(cur()):{props:{head:1}};
   const sc=stage.scale||1;
   ctx.save();
   ctx.translate(cx,cy);
   ctx.scale(sc,sc);
-  // лёгкий «дыхательный» масштаб и покачивание по позе
-  let breathe=1+Math.sin(t*1.8)*0.015;
-  let bob=0,headBob=Math.sin(t*0.8)*0.04*u,bodyTilt=0;
-  let tailWag=Math.sin(t*1.0)*0.18;
-  let earRot=0,eyeOpen=1,blink=0;
-  // моргание (синхрон с 3D: blinkT/nextBlink)
+  // --- анимационные параметры по позе ---
+  let breathe=1+Math.sin(t*1.8)*0.018;
+  let bob=0,headBob=0,bodyTilt=0,headTilt=0;
+  let tailWag=Math.sin(t*1.0)*0.10;
+  let earRot=0,eyeOpen=1,blink=0,mouthOpen=0,headDown=0;
   if(pose!=="sleeping"&&pose!=="sick"){
     const bt=blinkT-nextBlink;
     if(bt>=0&&bt<0.14)blink=Math.sin(bt/0.14*Math.PI);
   }
-  if(pose==="sleeping")eyeOpen=0.06;
-  else if(pose==="sick")eyeOpen=0.4;
-  // позы
-  if(pose==="walking"){
-    const ph=walkPhase;
-    bob=Math.abs(Math.sin(ph))*0.06*u;tailWag=Math.sin(ph*0.5)*0.22;
-    headBob=Math.sin(ph*2)*0.03*u;
-  }else if(pose==="sleeping"){
-    bob=0.05*u;bodyTilt=-0.18;tailWag=Math.sin(t*0.4)*0.06;earRot=0.4;
-  }else if(pose==="eating"||pose==="drinking"){
-    headBob=-0.08*u+Math.sin(t*8)*0.02*u;tailWag=Math.sin(t*1.2)*0.18;
-  }else if(pose==="sick"){
-    bob=Math.sin(t*30)*0.008*u;tailWag=Math.sin(t*0.5)*0.1;earRot=0.3;
-  }else if(pose==="petting"){
-    eyeOpen=0.5;tailWag=Math.sin(t*3)*0.25;earRot=0.15;breathe=1+Math.sin(t*2.5)*0.03;
-  }
-  // тень под зверьком
-  ctx.fillStyle="rgba(40,30,20,0.18)";
-  ctx.beginPath();ctx.ellipse(0,0.10*u,0.55*u,0.07*u,0,0,Math.PI*2);ctx.fill();
-  // === ХВОСТ (рисуем за телом) ===
+  if(pose==="sleeping"){eyeOpen=0.04;headDown=0.10*u;bodyTilt=-0.22;tailWag=Math.sin(t*0.4)*0.05;earRot=0.45;bob=0.04*u;}
+  else if(pose==="sick"){eyeOpen=0.45;earRot=0.32;bob=Math.sin(t*26)*0.010*u;tailWag=Math.sin(t*0.5)*0.06;}
+  else if(pose==="walking"){const ph=walkPhase;bob=Math.abs(Math.sin(ph))*0.045*u;tailWag=Math.sin(ph*0.5)*0.18;headBob=Math.sin(ph*2)*0.018*u;}
+  else if(pose==="eating"){headDown=0.09*u;mouthOpen=0.5+Math.sin(t*10)*0.25;tailWag=Math.sin(t*1.2)*0.12;}
+  else if(pose==="drinking"){headDown=0.11*u;mouthOpen=0.3+Math.sin(t*8)*0.2;tailWag=Math.sin(t*1.2)*0.12;}
+  else if(pose==="petting"){eyeOpen=0.55;tailWag=Math.sin(t*3)*0.22;earRot=0.18;breathe=1+Math.sin(t*2.6)*0.03;}
+  // --- тень под зверьком ---
+  ctx.fillStyle="rgba(30,18,8,0.22)";
+  ctx.beginPath();ctx.ellipse(0,0.13*u,0.62*u,0.06*u,0,0,Math.PI*2);ctx.fill();
+  // === ХВОСТ (за телом, длинный, слитный) ===
   ctx.save();
-  ctx.translate(-0.55*u,0.02*u-bob*0.3);
-  ctx.rotate(tailWag);
+  ctx.translate(-0.42*u,0.02*u-bob*0.4);
+  ctx.rotate(tailWag-0.15);
   drawTail2D(ctx,u,t);
   ctx.restore();
-  // === ТЕЛО ===
+  // === ТЕЛО (длинное, вытянутое, с грудкой и спинным окрасом + шерсть) ===
   ctx.save();
   ctx.translate(0,bob);
   ctx.rotate(bodyTilt);
   ctx.scale(breathe,breathe);
-  // силуэт тела — вытянутая капля, рыжая
-  const bodyGrad=ctx.createLinearGradient(0,-0.25*u,0,0.2*u);
-  bodyGrad.addColorStop(0,"#7a3e18");bodyGrad.addColorStop(0.5,"#a85a28");bodyGrad.addColorStop(1,"#8a4a20");
-  ctx.fillStyle=bodyGrad;
-  ctx.beginPath();
-  ctx.ellipse(-0.05*u,-0.05*u,0.32*u,0.2*u,0,0,Math.PI*2);
-  ctx.fill();
-  // спина — тёмная полоса
-  ctx.fillStyle="rgba(40,20,8,0.25)";
-  ctx.beginPath();ctx.ellipse(-0.05*u,-0.14*u,0.28*u,0.08*u,0,0,Math.PI*2);ctx.fill();
-  // грудка — кремовая
-  ctx.fillStyle="#f0d8a8";
-  ctx.beginPath();ctx.ellipse(0.12*u,0.0*u,0.16*u,0.15*u,0,0,Math.PI*2);ctx.fill();
-  // лапы (две видимые) — с лёгкой анимацией шага
+  drawBody2D(ctx,u,t,pose);
   drawLegs2D(ctx,u,pose,t);
-  // === ГОЛОВА (на отдельной группе, с покачиванием) ===
+  // === ГОЛОВА (слитая с телом, покачивание) ===
   ctx.save();
-  ctx.translate(0.30*u,-0.06*u+headBob);
-  drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose);
+  ctx.translate(0.34*u,-0.04*u+headBob+headDown);
+  ctx.rotate(headTilt);
+  drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose,mouthOpen);
   ctx.restore();
   ctx.restore();
   ctx.restore();
 }
-// хвост — плавная изогнутая капля с тёмным кончиком
+// ХВОСТ — длинная пушистая коса, слитная с телом, тёмная кисточка на конце
 function drawTail2D(ctx,u,t){
+  // основной пушистый силуэт — изогнутая капля с волнистым краем (шерсть)
   ctx.save();
-  ctx.rotate(-0.3);
-  // основная тесьма
-  const tg=ctx.createLinearGradient(-0.4*u,0,-0.05*u,0);
-  tg.addColorStop(0,"#2a1408");tg.addColorStop(0.7,"#7a3e18");tg.addColorStop(1,"#a85a28");
+  const len=0.78*u;
+  const w0=0.16*u,w1=0.22*u; // основание уже, середина шире
+  // градиент вдоль хвоста: основание рыжее → середина тёмнее → кисточка чёрная
+  const tg=ctx.createLinearGradient(0,0,-len,0);
+  tg.addColorStop(0,M2D.side);tg.addColorStop(0.45,M2D.back);tg.addColorStop(0.8,M2D.backDark);tg.addColorStop(1,M2D.tailTip);
   ctx.fillStyle=tg;
   ctx.beginPath();
-  ctx.moveTo(-0.05*u,-0.04*u);
-  ctx.quadraticCurveTo(-0.25*u,-0.12*u,-0.5*u,-0.02*u);
-  ctx.quadraticCurveTo(-0.55*u,0.05*u,-0.5*u,0.10*u);
-  ctx.quadraticCurveTo(-0.25*u,0.06*u,-0.05*u,0.04*u);
+  // верхний волнистый край (шерсть) — несколько дуг
+  ctx.moveTo(0,-w0*0.5);
+  const segs=6;
+  for(let i=1;i<=segs;i++){
+    const x0=-len*(i-1)/segs,x1=-len*i/segs;
+    const yMid=-w0*0.5-Math.sin(i*0.9)*0.025*u - (i>segs-2?0:0.01*u*i);
+    const yMid2=-lerp(w0,w1,i/segs)*0.5*(1+0.08*Math.sin(i*1.7));
+    ctx.quadraticCurveTo(x0+ (x1-x0)*0.5,yMid,x1,yMid2);
+  }
+  // кисточка на конце — несколько зубцов
+  const tipY=-w1*0.5;
+  ctx.lineTo(-len,tipY-0.03*u);
+  ctx.lineTo(-len*0.97,tipY-0.07*u);
+  ctx.lineTo(-len*1.02,tipY-0.02*u);
+  ctx.lineTo(-len*0.99,tipY+0.04*u);
+  // нижний край обратно
+  for(let i=segs;i>=1;i--){
+    const x1=-len*i/segs,x0=-len*(i-1)/segs;
+    const yMid=lerp(w0,w1,i/segs)*0.5*(1+0.08*Math.cos(i*1.3));
+    ctx.quadraticCurveTo(x1+(x0-x1)*0.5,yMid+0.02*u*Math.sin(i),x0,w0*0.5*(1-0.05*(segs-i)/segs));
+  }
   ctx.closePath();ctx.fill();
-  // пушистый кончик — тёмный овал
-  ctx.fillStyle="#2a1408";
-  ctx.beginPath();ctx.ellipse(-0.48*u,0.04*u,0.10*u,0.13*u,-0.2,0,Math.PI*2);ctx.fill();
+  // штрихи-шерсть вдоль хвоста (несколько пучков)
+  ctx.strokeStyle=M2D.fur;ctx.lineWidth=0.9*u*0.04;ctx.globalAlpha=0.5;
+  for(let i=0;i<5;i++){
+    const tx=-len*(0.2+i*0.16);
+    const ty=0;
+    ctx.beginPath();ctx.moveTo(tx,ty);
+    ctx.quadraticCurveTo(tx-0.04*u,ty-0.06*u*(i%2?1:-1),tx-0.09*u,ty-0.10*u*(i%2?1:-1));
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  // световой блик по верху хвоста
+  const hg=ctx.createLinearGradient(0,-w1*0.5,0,0);
+  hg.addColorStop(0,"rgba(220,150,80,0.35)");hg.addColorStop(1,"rgba(220,150,80,0)");
+  ctx.fillStyle=hg;
+  ctx.beginPath();ctx.ellipse(-len*0.45,-w1*0.25,len*0.4,w1*0.18,0,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
-// лапы — две видимые, с покачиванием при ходьбе
-function drawLegs2D(ctx,u,pose,t){
-  const legCol="#3a2010";
-  let swL=0,swR=0;
-  if(pose==="walking"){const ph=walkPhase;swL=Math.sin(ph)*0.10*u;swR=Math.sin(ph+Math.PI)*0.10*u;}
-  ctx.fillStyle=legCol;
-  // передняя (правая на виде)
-  ctx.save();ctx.translate(0.12*u,0.14*u+swR);ctx.fillRect(-0.025*u,0,0.05*u,0.12*u);ctx.beginPath();ctx.ellipse(0,0.12*u,0.05*u,0.025*u,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  // задняя (левая)
-  ctx.save();ctx.translate(-0.14*u,0.14*u+swL);ctx.fillRect(-0.025*u,0,0.05*u,0.12*u);ctx.beginPath();ctx.ellipse(0,0.12*u,0.05*u,0.025*u,0,0,Math.PI*2);ctx.fill();ctx.restore();
+// ТЕЛО — длинный обтекаемый силуэт куницы, многоцветный окрас + шерсть
+function drawBody2D(ctx,u,t,pose){
+  // === основной силуэт (тёмная спина) ===
+  const bg=ctx.createLinearGradient(0,-0.18*u,0,0.16*u);
+  bg.addColorStop(0,M2D.backDark);bg.addColorStop(0.4,M2D.back);bg.addColorStop(0.7,M2D.side);bg.addColorStop(1,M2D.sideLight);
+  ctx.fillStyle=bg;
+  ctx.beginPath();
+  // вытянутое тело: задняя часть шире, к шее сужается
+  ctx.moveTo(-0.36*u,0.10*u);                 // низ задней части
+  ctx.quadraticCurveTo(-0.40*u,-0.10*u,-0.28*u,-0.16*u); // зад-спина
+  ctx.quadraticCurveTo(-0.10*u,-0.20*u,0.10*u,-0.16*u);  // спина ровная
+  ctx.quadraticCurveTo(0.26*u,-0.12*u,0.32*u,-0.04*u);   // к шее (сужение)
+  ctx.quadraticCurveTo(0.34*u,0.04*u,0.30*u,0.10*u);     // грудь-горло
+  ctx.quadraticCurveTo(0.10*u,0.14*u,-0.12*u,0.13*u);   // живот
+  ctx.quadraticCurveTo(-0.30*u,0.13*u,-0.36*u,0.10*u);   // низ
+  ctx.closePath();ctx.fill();
+  // === брюшко — светлая кремовая зона (от горла до паха) ===
+  const belGrad=ctx.createLinearGradient(0,0.02*u,0,0.14*u);
+  belGrad.addColorStop(0,M2D.belly);belGrad.addColorStop(1,M2D.bellyLight);
+  ctx.fillStyle=belGrad;
+  ctx.beginPath();
+  ctx.moveTo(0.28*u,0.04*u);
+  ctx.quadraticCurveTo(0.16*u,0.06*u,0.0*u,0.07*u);
+  ctx.quadraticCurveTo(-0.18*u,0.07*u,-0.30*u,0.10*u);
+  ctx.quadraticCurveTo(-0.18*u,0.13*u,0.0*u,0.13*u);
+  ctx.quadraticCurveTo(0.18*u,0.13*u,0.30*u,0.10*u);
+  ctx.quadraticCurveTo(0.31*u,0.07*u,0.28*u,0.04*u);
+  ctx.closePath();ctx.fill();
+  // === граница спина/брюшко — мягкая рыжая полоса перехода ===
+  ctx.fillStyle=M2D.sideLight;ctx.globalAlpha=0.55;
+  ctx.beginPath();
+  ctx.moveTo(-0.34*u,0.02*u);
+  ctx.quadraticCurveTo(-0.10*u,0.0*u,0.14*u,0.02*u);
+  ctx.quadraticCurveTo(0.26*u,0.03*u,0.30*u,0.06*u);
+  ctx.quadraticCurveTo(0.10*u,0.04*u,-0.16*u,0.05*u);
+  ctx.quadraticCurveTo(-0.30*u,0.06*u,-0.34*u,0.02*u);
+  ctx.closePath();ctx.fill();
+  ctx.globalAlpha=1;
+  // === световой блик по спине ===
+  const hl=ctx.createLinearGradient(0,-0.18*u,0,-0.02*u);
+  hl.addColorStop(0,"rgba(255,200,120,0.30)");hl.addColorStop(1,"rgba(255,200,120,0)");
+  ctx.fillStyle=hl;
+  ctx.beginPath();ctx.ellipse(-0.02*u,-0.14*u,0.28*u,0.06*u,0,0,Math.PI*2);ctx.fill();
+  // === ШЕРСТЬ — короткие пучки-штрихи по спине и бокам ===
+  drawFur2D(ctx,u,t);
+  // === грудка-биб (светлый воротник под горлом) ===
+  ctx.fillStyle=M2D.bellyLight;
+  ctx.beginPath();ctx.ellipse(0.28*u,0.02*u,0.06*u,0.08*u,0.3,0,Math.PI*2);ctx.fill();
 }
-// голова: круглая, мягкая маска, морда, уши, глаза, нос, усы
-function drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose){
-  const hg=ctx.createRadialGradient(-0.05*u,-0.05*u,0.02*u,0,0,0.22*u);
-  hg.addColorStop(0,"#b8702a");hg.addColorStop(1,"#8a4a1c");
+// ШЕРСТЬ — текстурные штрихи по телу (пучки ворса)
+function drawFur2D(ctx,u,t){
+  ctx.strokeStyle=M2D.fur;ctx.lineWidth=0.9;ctx.lineCap="round";
+  // спинные пучки (по верху тела)
+  ctx.globalAlpha=0.45;
+  for(let i=0;i<8;i++){
+    const fx=-0.30*u+i*0.075*u+Math.sin(t*0.5+i)*0.004*u;
+    const fy=-0.16*u+Math.abs(Math.sin(i*1.3))*0.01*u;
+    const dir=(i%2?1:-1);
+    ctx.beginPath();ctx.moveTo(fx,fy);
+    ctx.quadraticCurveTo(fx+0.01*u,fy-0.03*u,fx-0.005*u+dir*0.01*u,fy-0.045*u);
+    ctx.stroke();
+  }
+  // боковые пучки (по рыжему боку)
+  ctx.strokeStyle=M2D.furLite;ctx.globalAlpha=0.4;
+  for(let i=0;i<6;i++){
+    const fx=-0.26*u+i*0.08*u;
+    const fy=-0.05*u+i*0.012*u;
+    ctx.beginPath();ctx.moveTo(fx,fy);
+    ctx.quadraticCurveTo(fx+0.02*u,fy+0.03*u,fx+0.04*u,fy+0.05*u);
+    ctx.stroke();
+  }
+  // брюшные пучки (короткие, по светлому брюшку)
+  ctx.strokeStyle="rgba(180,150,100,0.5)";
+  for(let i=0;i<5;i++){
+    const fx=-0.22*u+i*0.10*u;
+    const fy=0.08*u;
+    ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+0.01*u,fy+0.02*u);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+// ЛАПЫ — короткие округлые муфты с пальцами и подушечками (не палочки)
+function drawLegs2D(ctx,u,pose,t){
+  let swL=0,swR=0,liftL=0,liftR=0;
+  if(pose==="walking"){
+    const ph=walkPhase;
+    swL=Math.sin(ph)*0.04*u;swR=Math.sin(ph+Math.PI)*0.04*u;
+    liftL=Math.max(0,Math.sin(ph))*0.03*u;liftR=Math.max(0,Math.sin(ph+Math.PI))*0.03*u;
+  }
+  // задняя лапа (левая)
+  drawLimb2D(ctx,u,-0.22*u,0.11*u,swL,liftL);
+  // передняя лапа (правая)
+  drawLimb2D(ctx,u,0.18*u,0.10*u,swR,liftR);
+}
+// одна лапа-муфта: тёмное колбасовидное плечо + стопа с пальцами
+function drawLimb2D(ctx,u,x,y,sw,lift){
+  ctx.save();
+  ctx.translate(x+sw,y-lift);
+  // плечо/бедро — тёмная короткая муфта
+  const lg=ctx.createLinearGradient(0,-0.02*u,0,0.08*u);
+  lg.addColorStop(0,M2D.limb);lg.addColorStop(1,"#3a200e");
+  ctx.fillStyle=lg;
+  ctx.beginPath();ctx.ellipse(0,0.03*u,0.05*u,0.06*u,0,0,Math.PI*2);ctx.fill();
+  // стопа — округлая подушечка
+  ctx.fillStyle=M2D.limb;
+  ctx.beginPath();ctx.ellipse(0,0.08*u+lift*0.5,0.06*u,0.025*u,0,0,Math.PI*2);ctx.fill();
+  // пальцы — 3 маленьких округлых выступа на стопе
+  ctx.fillStyle="#1a0c06";
+  for(let i=0;i<3;i++){
+    const tx=-0.035*u+i*0.035*u;
+    ctx.beginPath();ctx.ellipse(tx,0.092*u+lift*0.5,0.014*u,0.012*u,0,0,Math.PI*2);ctx.fill();
+  }
+  // подушечка-пятно на стопе
+  ctx.fillStyle="rgba(180,90,50,0.5)";
+  ctx.beginPath();ctx.ellipse(0,0.082*u+lift*0.5,0.025*u,0.01*u,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+// ГОЛОВА — круглая, слитая с шеей, мягкая маска, большой глаз, биб
+function drawHead2D(ctx,u,t,earRot,eyeOpen,blink,pose,mouthOpen){
+  // === шея-переход (соединяет голову с телом) ===
+  ctx.fillStyle=M2D.back;
+  ctx.beginPath();
+  ctx.moveTo(-0.16*u,0.04*u);
+  ctx.quadraticCurveTo(-0.10*u,-0.06*u,-0.02*u,-0.08*u);
+  ctx.lineTo(-0.02*u,0.06*u);
+  ctx.quadraticCurveTo(-0.10*u,0.08*u,-0.16*u,0.04*u);
+  ctx.closePath();ctx.fill();
+  // === голова — круглая, с лёгким вытягом к морде ===
+  const hg=ctx.createRadialGradient(-0.04*u,-0.05*u,0.02*u,0,0,0.26*u);
+  hg.addColorStop(0,M2D.sideLight);hg.addColorStop(0.6,M2D.side);hg.addColorStop(1,M2D.back);
   ctx.fillStyle=hg;
-  // голова — круг, чуть вытянутый
-  ctx.beginPath();ctx.ellipse(0,0,0.18*u,0.16*u,0,0,Math.PI*2);ctx.fill();
-  // уши — два мягких треугольника-овала с розовой внутри
+  ctx.beginPath();
+  ctx.moveTo(-0.16*u,-0.02*u);
+  ctx.quadraticCurveTo(-0.18*u,-0.20*u,0.0*u,-0.20*u); // затылок-макушка
+  ctx.quadraticCurveTo(0.18*u,-0.18*u,0.22*u,-0.06*u);  // лоб
+  ctx.quadraticCurveTo(0.26*u,0.04*u,0.20*u,0.10*u);   // щека-морда
+  ctx.quadraticCurveTo(0.10*u,0.14*u,-0.06*u,0.12*u);  // челюсть
+  ctx.quadraticCurveTo(-0.18*u,0.08*u,-0.16*u,-0.02*u);
+  ctx.closePath();ctx.fill();
+  // === уши ===
   drawEar2D(ctx,u,-1,earRot);
   drawEar2D(ctx,u,1,earRot);
-  // маска — тёмная зона вокруг глаз (мультяшно: две капли)
-  ctx.fillStyle="#1a0d04";
-  ctx.beginPath();ctx.ellipse(-0.02*u,-0.02*u,0.14*u,0.09*u,0,0,Math.PI*2);ctx.fill();
-  // морда — кремовая, мягкая
-  ctx.fillStyle="#f0d8a8";
-  ctx.beginPath();ctx.ellipse(0.08*u,0.03*u,0.09*u,0.07*u,0,0,Math.PI*2);ctx.fill();
-  // щёки — кремовые подушки
-  ctx.fillStyle="#fff0d8";
-  ctx.beginPath();ctx.ellipse(0.05*u,0.06*u,0.05*u,0.04*u,0,0,Math.PI*2);ctx.fill();
-  // глаза — на маске
-  drawEye2D(ctx,u,-0.02*u,eyeOpen,blink,pose,t,1);
-  drawEye2D(ctx,u,0.06*u,eyeOpen,blink,pose,t,-1);
-  // нос — мягкая кнопка
-  ctx.fillStyle="#2a1004";
-  ctx.beginPath();ctx.ellipse(0.13*u,0.02*u,0.018*u,0.014*u,0,0,Math.PI*2);ctx.fill();
-  // рот — мягкая линия под носом
-  ctx.strokeStyle="#3a1810";ctx.lineWidth=1.2;ctx.beginPath();
-  if(pose==="eating"||pose==="drinking"){ctx.arc(0.13*u,0.05*u,0.012*u,0.2,Math.PI-0.2);}
-  else if(pose==="sleeping"){ctx.arc(0.13*u,0.05*u,0.012*u,Math.PI+0.2,Math.PI*2-0.2);}
-  else{ctx.moveTo(0.13*u,0.04*u);ctx.quadraticCurveTo(0.11*u,0.06*u,0.09*u,0.05*u);}
-  ctx.stroke();
-  // усы — 3 тонких
-  ctx.strokeStyle="rgba(240,232,216,0.8)";ctx.lineWidth=0.8;
-  for(let i=0;i<3;i++){
-    ctx.beginPath();ctx.moveTo(0.12*u,0.05*u+i*0.006*u);
-    ctx.lineTo(0.20*u,0.04*u+i*0.010*u);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0.12*u,0.05*u+i*0.006*u);
-    ctx.lineTo(0.20*u,0.06*u+i*0.012*u);ctx.stroke();
+  // === МАСКА — тёмная зона вокруг глаз, мягкая «бабочка» ===
+  ctx.fillStyle=M2D.mask;
+  ctx.beginPath();
+  ctx.moveTo(-0.10*u,-0.06*u);
+  ctx.quadraticCurveTo(-0.06*u,-0.12*u,0.04*u,-0.10*u);
+  ctx.quadraticCurveTo(0.14*u,-0.06*u,0.16*u,0.0*u);
+  ctx.quadraticCurveTo(0.14*u,0.04*u,0.04*u,0.03*u);
+  ctx.quadraticCurveTo(-0.06*u,0.0*u,-0.10*u,-0.06*u);
+  ctx.closePath();ctx.fill();
+  // мягкая растушёвка края маски
+  ctx.fillStyle=M2D.maskEdge;ctx.globalAlpha=0.4;
+  ctx.beginPath();ctx.ellipse(0.03*u,-0.03*u,0.14*u,0.07*u,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+  // === морда (мордочка-выступ) — светлая ===
+  const mg=ctx.createLinearGradient(0.10*u,0,0.22*u,0.06*u);
+  mg.addColorStop(0,M2D.belly);mg.addColorStop(1,M2D.bellyLight);
+  ctx.fillStyle=mg;
+  ctx.beginPath();ctx.ellipse(0.16*u,0.05*u,0.08*u,0.06*u,0,0,Math.PI*2);ctx.fill();
+  // === щёки-подушки (светлые) ===
+  ctx.fillStyle=M2D.bellyLight;
+  ctx.beginPath();ctx.ellipse(0.10*u,0.07*u,0.04*u,0.03*u,0,0,Math.PI*2);ctx.fill();
+  // === глаза (на маске) ===
+  drawEye2D(ctx,u,0.0,eyeOpen,blink,pose,t,1);
+  drawEye2D(ctx,u,0.08*u,eyeOpen,blink,pose,t,-1);
+  // === блик на лбу (мультяшный) ===
+  ctx.fillStyle="rgba(255,220,160,0.25)";
+  ctx.beginPath();ctx.ellipse(0.02*u,-0.14*u,0.06*u,0.025*u,0,0,Math.PI*2);ctx.fill();
+  // === нос — мягкая кнопка-треугольник ===
+  ctx.fillStyle=M2D.nose;
+  ctx.beginPath();
+  ctx.moveTo(0.235*u,0.02*u);
+  ctx.lineTo(0.225*u,0.045*u);
+  ctx.lineTo(0.245*u,0.045*u);
+  ctx.closePath();ctx.fill();
+  // блик на носу
+  ctx.fillStyle="rgba(255,255,255,0.4)";
+  ctx.beginPath();ctx.ellipse(0.234*u,0.028*u,0.004*u,0.003*u,0,0,Math.PI*2);ctx.fill();
+  // === рот — под носом, по позе ===
+  ctx.strokeStyle=M2D.mouth;ctx.lineWidth=1.2;ctx.lineCap="round";
+  const mx=0.235*u,my=0.05*u;
+  if(pose==="eating"||pose==="drinking"){
+    // открытый рот-кружок
+    ctx.fillStyle=M2D.mask;
+    ctx.beginPath();ctx.ellipse(mx,my+0.01*u,0.012*u,0.010*u+0.012*u*mouthOpen,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(mx-0.02*u,my);ctx.quadraticCurveTo(mx,my+0.005*u,mx+0.02*u,my);ctx.stroke();
+  }else if(pose==="sleeping"){
+    ctx.beginPath();ctx.moveTo(mx-0.02*u,my+0.005*u);ctx.quadraticCurveTo(mx,my+0.018*u,mx+0.02*u,my+0.005*u);ctx.stroke();
+  }else{
+    ctx.beginPath();ctx.moveTo(mx-0.018*u,my);ctx.quadraticCurveTo(mx,my+0.008*u,mx+0.004*u,my+0.002*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mx+0.004*u,my+0.002*u);ctx.quadraticCurveTo(mx+0.012*u,my+0.008*u,mx+0.024*u,my);ctx.stroke();
   }
-  // «Z» при сне — крупно, над головой
+  // === усы — 3+3 тонких светлых ===
+  ctx.strokeStyle="rgba(250,240,220,0.85)";ctx.lineWidth=0.7;ctx.lineCap="round";
+  const wx=0.18*u,wy=0.06*u;
+  for(let i=0;i<3;i++){
+    const off=i*0.006*u;
+    ctx.beginPath();ctx.moveTo(wx,wy+off);ctx.quadraticCurveTo(wx+0.03*u,wy+off-0.004*u,wx+0.05*u,wy+off-0.008*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(wx,wy-off);ctx.quadraticCurveTo(wx+0.03*u,wy-off+0.004*u,wx+0.05*u,wy-off+0.010*u);ctx.stroke();
+  }
+  // === «Z» при сне — крупно, над головой, плавающий ===
   if(pose==="sleeping"){
-    ctx.fillStyle="rgba(255,255,255,0.9)";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillStyle="rgba(255,255,255,0.92)";ctx.textAlign="center";ctx.textBaseline="middle";
     const ph=Math.sin(t*1.5)*0.015*u;
-    ctx.font=Math.round(0.14*u)+"px sans-serif";ctx.fillText("z",0.20*u+ph,-0.18*u);
-    ctx.font=Math.round(0.22*u)+"px sans-serif";ctx.fillText("Z",0.28*u+ph*1.5,-0.30*u);
+    ctx.font=Math.round(0.13*u)+"px sans-serif";ctx.fillText("z",0.20*u+ph,-0.16*u);
+    ctx.font=Math.round(0.20*u)+"px sans-serif";ctx.fillText("Z",0.27*u+ph*1.4,-0.28*u);
   }
 }
+// УХО — округлый треугольник с розовой внутри
 function drawEar2D(ctx,u,side,rot){
   ctx.save();
-  ctx.translate(-0.05*u,-0.13*u);
-  ctx.rotate(side*0.3+rot*side);
-  ctx.fillStyle="#8a4a1c";
-  ctx.beginPath();ctx.ellipse(0,-0.03*u,0.05*u,0.07*u,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#d8908a";
-  ctx.beginPath();ctx.ellipse(0,-0.02*u,0.025*u,0.045*u,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(0.0*u,-0.18*u);
+  ctx.rotate(side*0.25+rot*side);
+  // наружное ухо
+  const eg=ctx.createLinearGradient(0,-0.06*u,0,0.02*u);
+  eg.addColorStop(0,M2D.ear);eg.addColorStop(1,M2D.back);
+  ctx.fillStyle=eg;
+  ctx.beginPath();
+  ctx.moveTo(-0.02*u,0.02*u);
+  ctx.quadraticCurveTo(-0.03*u,-0.06*u,0.02*u,-0.08*u);
+  ctx.quadraticCurveTo(0.06*u,-0.06*u,0.05*u,0.02*u);
+  ctx.closePath();ctx.fill();
+  // внутреннее ухо — розовое
+  ctx.fillStyle=M2D.earIn;
+  ctx.beginPath();
+  ctx.moveTo(0.0*u,0.0*u);
+  ctx.quadraticCurveTo(0.0*u,-0.05*u,0.03*u,-0.055*u);
+  ctx.quadraticCurveTo(0.042*u,-0.03*u,0.038*u,0.0*u);
+  ctx.closePath();ctx.fill();
   ctx.restore();
 }
+// ГЛАЗ — большой мультяшный, с белком, радужкой, зрачком, бликом
 function drawEye2D(ctx,u,x,open,blink,pose,t,side){
-  // белок/склера
   if(pose==="sleeping"){
-    // закрытые веки — тёмная линия на маске
-    ctx.strokeStyle="#1a0d04";ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(x-0.018*u,0.0);ctx.quadraticCurveTo(x,0.012*u,x+0.018*u,0.0);ctx.stroke();
+    ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.8;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x-0.022*u,0.0);ctx.quadraticCurveTo(x,0.014*u,x+0.022*u,0.0);ctx.stroke();
+    // реснички
+    ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(x-0.018*u,0.004*u);ctx.lineTo(x-0.020*u,0.012*u);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+0.018*u,0.004*u);ctx.lineTo(x+0.020*u,0.012*u);ctx.stroke();
     return;
   }
   const o=open*(1-blink);
-  if(o<0.15){
-    ctx.strokeStyle="#1a0d04";ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(x-0.02*u,0.0);ctx.lineTo(x+0.02*u,0.0);ctx.stroke();
+  if(o<0.18){
+    ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.8;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x-0.022*u,0.0);ctx.lineTo(x+0.022*u,0.0);ctx.stroke();
     return;
   }
-  // склера — светлая
-  ctx.fillStyle="#f5eedc";
-  ctx.beginPath();ctx.ellipse(x,-0.01*u,0.024*u,0.028*u*o,0,0,Math.PI*2);ctx.fill();
+  // белок
+  ctx.fillStyle=M2D.eyeWhite;
+  ctx.beginPath();ctx.ellipse(x,-0.005*u,0.026*u,0.030*u*o,0,0,Math.PI*2);ctx.fill();
   // радужка
-  ctx.fillStyle="#a8682a";
-  ctx.beginPath();ctx.ellipse(x+0.005*u,-0.01*u,0.018*u,0.024*u*o,0,0,Math.PI*2);ctx.fill();
-  // зрачок
-  ctx.fillStyle="#140a04";
-  ctx.beginPath();ctx.ellipse(x+0.008*u,-0.01*u,0.010*u,0.020*u*o,0,0,Math.PI*2);ctx.fill();
-  // блик
-  ctx.fillStyle="#ffffff";
-  ctx.beginPath();ctx.arc(x+0.012*u,-0.018*u,0.005*u,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=M2D.iris;
+  ctx.beginPath();ctx.ellipse(x+0.004*u,-0.005*u,0.020*u,0.026*u*o,0,0,Math.PI*2);ctx.fill();
+  // зрачок (вертикально-овальный)
+  ctx.fillStyle=M2D.pupil;
+  ctx.beginPath();ctx.ellipse(x+0.006*u,-0.005*u,0.010*u,0.022*u*o,0,0,Math.PI*2);ctx.fill();
+  // главный блик
+  ctx.fillStyle=M2D.shine;
+  ctx.beginPath();ctx.arc(x+0.012*u,-0.014*u,0.006*u,0,Math.PI*2);ctx.fill();
+  // вторичный блик
+  ctx.fillStyle="rgba(255,255,255,0.6)";
+  ctx.beginPath();ctx.arc(x-0.003*u,0.006*u,0.0025*u,0,0,Math.PI*2);ctx.fill();
+  // верхнее веко (тёмная линия по верху глаза)
+  ctx.strokeStyle=M2D.mask;ctx.lineWidth=1.2;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x-0.024*u,-0.024*u*o);ctx.quadraticCurveTo(x,-0.032*u*o,x+0.024*u,-0.024*u*o);ctx.stroke();
 }
+function lerp(a,b,t){return a+(b-a)*t;}
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);const t=performance.now()*0.001;
